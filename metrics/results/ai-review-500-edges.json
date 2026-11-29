@@ -1,0 +1,139 @@
+{
+  "kind": "edges",
+  "reviewer_kind": "ai",
+  "export": "D:\\Project\\weconomy\\data\\normalized\\international-business-v15-manual-20261112-global-business-only",
+  "local_snapshot": {
+    "path": "public-data/v15-global-business-only-20261112",
+    "graph_sha256": "5388d21d1f4d448d991ccd06f01f56d032e769e9270cc34df2eda96ba295faa3",
+    "file_sha256": {
+      "articles.jsonl": "2d9cae6ba2f6889c2774015b34a69cbeed7d2c2f9abb46d04a8f57c1ef51ab8b",
+      "claims.jsonl": "c8f727960a2eee2a08f062399596a02833ae31fa3739db5454d23d4ec7de739f",
+      "entities.jsonl": "d0af17d6747ad45058dc71e044cea8ab3aaa68aaba163dc6fd4da68510ea4135",
+      "relations.jsonl": "a3be5286d0aacfaf74b7711d28e542308927efc1cf088de3b077d7de1f088574"
+    }
+  },
+  "selection": "simple_random_without_replacement_per_population",
+  "seed": 20261127,
+  "source_population_size": 5046,
+  "sample_size": 250,
+  "valid_labels": 250,
+  "sample_coverage": 1.0,
+  "full_sample_complete": true,
+  "verdicts": {
+    "uncertain": 8,
+    "correct": 225,
+    "incorrect": 17
+  },
+  "unknown_task_ids": [],
+  "duplicate_task_ids": [],
+  "missing_task_count": 0,
+  "incomplete_task_count": 0,
+  "estimated_precision": null,
+  "wilson_95_interval": [
+    0.8565482893919354,
+    0.9313450710117088
+  ],
+  "interpretation": "The interval covers sampling variation in AI verdicts; it does not account for AI judging errors.",
+  "ai_correct_share": 0.9,
+  "comparison_to_prior_ai_review": {
+    "agreement": 0.94,
+    "cohen_kappa": 0.5507906085289886,
+    "table": {
+      "correct": {
+        "correct": 225,
+        "incorrect": 0,
+        "uncertain": 0
+      },
+      "incorrect": {
+        "correct": 9,
+        "incorrect": 8,
+        "uncertain": 0
+      },
+      "uncertain": {
+        "correct": 6,
+        "incorrect": 0,
+        "uncertain": 2
+      }
+    }
+  },
+  "groups": {
+    "ACQUIRED": {
+      "correct": 4,
+      "incorrect": 3
+    },
+    "AGREED_TO_ACQUIRE": {
+      "incorrect": 1
+    },
+    "APPROVED": {
+      "correct": 2
+    },
+    "BOARD_MEMBER_OF": {
+      "uncertain": 2
+    },
+    "CEO_OF": {
+      "correct": 10
+    },
+    "CONTRACTED_WITH": {
+      "correct": 2
+    },
+    "COOPERATES_WITH": {
+      "uncertain": 1,
+      "correct": 5
+    },
+    "CO_FINANCED_WITH": {
+      "correct": 9
+    },
+    "CO_INVESTED_WITH": {
+      "correct": 94,
+      "uncertain": 2
+    },
+    "DEVELOPS": {
+      "incorrect": 1,
+      "correct": 1
+    },
+    "FINANCED": {
+      "correct": 1
+    },
+    "FOUNDED": {
+      "correct": 21,
+      "incorrect": 3
+    },
+    "INTEGRATES_WITH": {
+      "uncertain": 1
+    },
+    "INVESTED_IN": {
+      "correct": 63,
+      "uncertain": 1,
+      "incorrect": 5
+    },
+    "INVESTIGATES": {
+      "correct": 1
+    },
+    "LENT_TO": {
+      "correct": 1
+    },
+    "OPERATES": {
+      "correct": 1
+    },
+    "PARTNERED_WITH": {
+      "correct": 4
+    },
+    "PART_OF": {
+      "incorrect": 3
+    },
+    "PLANS_TO_INVEST_IN": {
+      "correct": 1
+    },
+    "SUBSIDIARY_OF": {
+      "incorrect": 1,
+      "correct": 2,
+      "uncertain": 1
+    },
+    "SUED": {
+      "correct": 1
+    },
+    "SUPPLIES_TO": {
+      "correct": 2
+    }
+  }
+}

@@ -145,26 +145,32 @@ measurement; `precision` remains null until human adjudication. The edge screeni
 verdicts assess name/type/identity/domain and should be read separately from the strict graph schema: `PROJECT` and
 `ASSET` may be relevant concepts while still outside the currently allowed graph node types.
 
-## Human gold review (300-item budget)
+## Human gold review (500 items)
 
-The locked, blind review packet is under `metrics/reviews/human-gold-20261123/`: 150 simple-random edges from 5,046
-predicted relations and 150 simple-random connected nodes from 2,664 graph nodes (seed `20261123`, without
+The current review packet is under `metrics/reviews/human-gold-500/`: 250 simple-random edges from 5,046
+predicted relations and 250 simple-random connected nodes from 2,664 graph nodes (seed `20261127`, without
 replacement). Disconnected entity rows are excluded from the node sample because they are not graph nodes. The Excel
 workbook has `Instructions`, `Edges`, and `Nodes` tabs; edit only the four review columns and leave `task_id` intact.
 Use `correct`, `incorrect`, or `uncertain`; provide reviewer ID, mark complete, and explain incorrect/uncertain cases.
 Count uncertain as incorrect for the conservative estimate unless adjudicated.
 
-After review, import labels and score each population:
+The packet was checked against the local public graph. Its manifest pins both the public files and the local
+evidence bundle used for annotation. Fill in the existing workbook, then score each sheet directly:
 
 ```powershell
-node metrics/build_human_gold_workbook.mjs # only needed to build a fresh blank workbook
-node metrics/import_human_gold_workbook.mjs metrics/reviews/human-gold-20261123/human-gold-review.xlsx metrics/reviews/human-gold-20261123/human-review
-uv run --no-sync python metrics/score_human_gold_sample.py --manifest metrics/reviews/human-gold-20261123/manifest.json --labels-dir metrics/reviews/human-gold-20261123/human-review --kind edges --out metrics/results/human-gold-edges.json
-uv run --no-sync python metrics/score_human_gold_sample.py --manifest metrics/reviews/human-gold-20261123/manifest.json --labels-dir metrics/reviews/human-gold-20261123/human-review --kind nodes --out metrics/results/human-gold-nodes.json
+$packet = 'metrics/reviews/human-gold-500'
+foreach ($kind in 'edges', 'nodes') {
+    uv run --no-project --with openpyxl python metrics/score_human_gold_sample.py --manifest "$packet/manifest.json" --workbook "$packet/human-gold-review.xlsx" --kind $kind --out "metrics/results/human-gold-500-$kind.json"
+}
 ```
 
-The scorer requires all 150 labels to be complete and reports estimated precision with a 95% Wilson interval. Use
-the lower bound for the `>=90%` criterion; with 150 items this requires at least 143 correct and no uncertain or
-incorrect labels. These are sample estimates, not exact census scores. Keep this locked sample out of threshold/model
-tuning; if tuning is needed, label a separate development set. The interval is an approximation that treats rows as
-independent even though edges can cluster by article.
+Once all 250 labels in a group are complete, the scorer reports its precision estimate and 95% Wilson interval.
+The interval is a binomial approximation for each sample drawn without replacement from the fixed graph.
+The earlier 300-item workbook is a separate sample and should be scored separately.
+
+### AI review of the 500-item sample
+
+The AI verdicts are stored in `metrics/reviews/human-gold-500/ai-review/`. Run the same scorer with `--labels-dir
+metrics/reviews/human-gold-500/ai-review --reviewer-kind ai` to measure the share marked correct. The Wilson interval
+reflects sampling variation under those verdicts. The AI report also compares the new verdicts with the prior AI
+screening of the same tasks. See [the results](results/ai-review-500.md).

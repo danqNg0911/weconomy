@@ -352,5 +352,16 @@
       "sha256": "e123b76d4f5e95e26f33a37ef7b2178705249c3a8080c54428cbf8f9fcb1747e"
     }
   ],
-  "export": "D:\\Project\\weconomy\\data\\normalized\\international-business-v15-manual-20261112-global-business-only"
+  "export": "D:\\Project\\weconomy\\data\\normalized\\international-business-v15-manual-20261112-global-business-only",
+  "local_snapshot": {
+    "path": "public-data/v15-global-business-only-20261112",
+    "graph_sha256": "5388d21d1f4d448d991ccd06f01f56d032e769e9270cc34df2eda96ba295faa3",
+    "file_sha256": {
+      "articles.jsonl": "2d9cae6ba2f6889c2774015b34a69cbeed7d2c2f9abb46d04a8f57c1ef51ab8b",
+      "claims.jsonl": "c8f727960a2eee2a08f062399596a02833ae31fa3739db5454d23d4ec7de739f",
+      "entities.jsonl": "d0af17d6747ad45058dc71e044cea8ab3aaa68aaba163dc6fd4da68510ea4135",
+      "relations.jsonl": "a3be5286d0aacfaf74b7711d28e542308927efc1cf088de3b077d7de1f088574"
+    }
+  },
+  "evidence_bundle": "data/normalized/international-business-v15-manual-20261112-global-business-only"
 }
