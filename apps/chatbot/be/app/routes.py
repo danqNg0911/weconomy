@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+from types import SimpleNamespace
 from uuid import UUID
 
 import anyio
@@ -101,7 +102,10 @@ async def send(identifier: UUID, payload: MessageCreate, request: Request):
                             content = text
                             yield sse("token", {"text": content})
                         else:
-                            async for chunk in stream_text(settings, messages[:-1], instruction):
+                            turns = messages[:-1]
+                            if resolved := details["metadata"].get("resolved_name"):
+                                turns = [SimpleNamespace(role="user", content=resolved, status="completed", details={})]
+                            async for chunk in stream_text(settings, turns, instruction):
                                 content += chunk
                                 yield sse("token", {"text": chunk})
                     await run_in_threadpool(store.finish, answer.id, content, details, "completed")

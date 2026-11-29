@@ -152,7 +152,7 @@ async def test_guards_short_circuit(monkeypatch):
 
     async def classify_domain(settings, instruction, data, schema):
         calls.append(instruction)
-        return guards.Verdict(allowed=len(calls) == 1)
+        return schema(allowed=True) if schema is guards.Verdict else schema(intent="other")
 
     monkeypatch.setattr(guards, "structured", classify_domain)
     assert (await guards.check(None, "write a game", []))[0] == "domain"
@@ -162,6 +162,119 @@ async def test_guards_short_circuit(monkeypatch):
 @pytest.fixture
 def anyio_backend():
     return "asyncio"
+
+
+@pytest.mark.anyio
+async def test_article_question_is_not_a_name_even_if_classifier_says_name(monkeypatch):
+    async def classify(settings, instruction, data, schema):
+        return schema(allowed=True) if schema is guards.Verdict else schema(intent="name")
+
+    monkeypatch.setattr(guards, "structured", classify)
+    assert await guards.check(None, "Timm Cook?", []) == ("name", None)
+    assert await guards.check(None, "Bài báo giải thích quan hệ giữa Tim Cook và Apple như thế nào?", []) == (None, None)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("introduction", ["ExampleCo CEO Jane Doe", "Former ExampleCo CEO Jane Doe"])
+async def test_name_answer_uses_only_the_role_confirmed_by_the_quote(monkeypatch, introduction):
+    graph = {"nodes": [{"id": "p", "label": "Jane Doe"}, {"id": "c", "label": "ExampleCo"}],
+             "edges": [{"id": "r", "source": "p", "target": "c", "label": "CEO_OF"}],
+             "evidence": [{"id": "proof", "targetId": "r", "targetType": "edge", "assertionStatus": "reported",
+                           "quote": f"{introduction}, and others commented. Some wrote memos."}]}
+    async def classify(*args):
+        return "name", None
+
+    monkeypatch.setattr(guards, "check", classify)
+    monkeypatch.setattr(graph_rag, "retrieve", lambda *_: {
+        "graph": graph, "metadata": {"seed_ids": ["p"], "paths": []},
+    })
+    text, details, instruction = await graph_rag.prepare(Settings(_env_file=None), "Janne Doe", [])
+    assert details["metadata"]["resolved_name"] == "Jane Doe"
+    assert details["metadata"]["citation_ids"] == ["proof"]
+    if introduction.startswith("Former"):
+        assert text is None and "Former ExampleCo CEO Jane Doe" in instruction
+    else:
+        assert text.startswith("Jane Doe là CEO của ExampleCo. [Nguồn 1](/evidence/1)")
+        assert "memos" not in text and instruction is None
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(("matches", "expected"), [
+    ([], "tên đầy đủ"),
+    ([("Tim Cook", 1), ("Tom Cook", 1)], "Tim Cook hay Tom Cook"),
+    ([("Tim Cook", 3), ("Tom Cook", 1)], "tìm thấy Tim Cook"),
+])
+async def test_name_lookup_clarifies_before_synthesis(monkeypatch, matches, expected):
+    class Transaction:
+        def run(self, query, **params):
+            if query == graph_rag.NAME_QUERY:
+                return [{"n": Node(name), "score": score} for name, score in matches]
+            if query == graph_rag.SIMILAR_PERSON_QUERY:
+                assert not matches
+                return []
+            assert len(matches) == 2 and matches[0][1] == 3
+            return []
+
+    async def allow_name(*args):
+        return "name", None
+
+    monkeypatch.setattr(guards, "check", allow_name)
+    monkeypatch.setattr(graph_rag, "retrieve", lambda *args: graph_rag.traverse(Transaction(), *args))
+    text, _, instruction = await graph_rag.prepare(Settings(_env_file=None), "Tim Cook", [])
+    assert expected in text and instruction is None
+
+
+@pytest.mark.anyio
+async def test_ceo_clarification_still_checks_safety_and_searches_company(monkeypatch):
+    async def safe(settings, instruction, data, schema):
+        assert schema is guards.Verdict
+        return schema(allowed=True)
+
+    def retrieve(settings, plan, lookup):
+        assert lookup and plan.entities == ["NVIDIA"] and plan.relations == ["CEO_OF"]
+        return {"metadata": {"seed_ids": ["company"]},
+                "graph": {"nodes": [], "edges": [], "evidence": []}}
+
+    monkeypatch.setattr(guards, "structured", safe)
+    monkeypatch.setattr(graph_rag, "retrieve", retrieve)
+    text, _, instruction = await graph_rag.prepare(Settings(_env_file=None), "CEO của NVIDIA", [])
+    assert "nguồn xác nhận ai là CEO của NVIDIA" in text and instruction is None
+
+
+@pytest.mark.anyio
+async def test_ceo_lookup_confirms_the_pair_in_the_quote(monkeypatch):
+    async def role(*args):
+        return "ceo", None
+
+    names = ["ExampleCo", "Alex Lee", "Jamie Doe"]
+    graph = {"nodes": [{"id": n, "label": n} for n in names], "edges": [], "evidence": []}
+    for person in names[1:]:
+        graph["edges"].append({"id": person, "source": person, "target": names[0], "label": "CEO_OF"})
+        graph["evidence"].append({"id": person, "targetType": "edge", "targetId": person, "assertionStatus": "reported",
+                                  "quote": "OtherCo CEO Alex Lee, and ExampleCo CEO Jamie Doe commented."})
+    monkeypatch.setattr(guards, "check", role)
+    monkeypatch.setattr(graph_rag, "retrieve", lambda *_: {"graph": graph, "metadata": {"seed_ids": names[:1], "paths": []}})
+    text, _, instruction = await graph_rag.prepare(Settings(_env_file=None), "CEO của ExampleCo", [])
+    assert "Jamie Doe là CEO của ExampleCo" in text and "Alex Lee" not in text and instruction is None
+
+
+def test_name_lookup_traverses_all_same_name_nodes():
+    people = [Node(f"person-{i}") for i in range(5)]
+    company = Node("Apple")
+    for person in people:
+        person["name"] = "Tim Cook"
+
+    class Transaction:
+        def run(self, query, **params):
+            if query == graph_rag.NAME_QUERY:
+                return [{"n": person, "score": 1} for person in people]
+            person = next(p for p in people if p.element_id == params["id"])
+            return [{"r": Edge(person.element_id, person, company), "m": company}]
+
+    result = graph_rag.traverse(Transaction(), Settings(_env_file=None),
+                                graph_rag.Plan(entities=["Timm Cook"], terms=[], relations=[]), True)
+    assert result["metadata"]["name_candidates"] == []
+    assert len(result["metadata"]["seed_ids"]) == len(result["graph"]["edges"]) == 5
 
 
 @pytest.mark.parametrize("blocked", [True, False])
