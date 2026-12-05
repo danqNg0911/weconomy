@@ -1,0 +1,31 @@
+{
+  "release": "v16-global-business-only-20201112",
+  "source": "Verified local normalized export",
+  "source_export": "international-business-v16-vietnam-parent-filter-supplemented",
+  "source_manifest_sha256": "d39d23a694955af7f1f63971af3b7b3c2e657e320f2efb775252a143efd61916",
+  "counts": {
+    "relations": 5001,
+    "claims": 5314,
+    "articles": 867,
+    "entities": 2606,
+    "nodes": 2606,
+    "isolated_entities": 0,
+    "relation_types": 45
+  },
+  "ownership_policy": "Confirmed Vietnamese-controlled only; uncertain and completed foreign acquisitions retained.",
+  "supplemental_relations": 72,
+  "supplemental_raw_verified_articles": 47,
+  "file_sha256": {
+    "articles.jsonl": "84092f831d6056df5a4355ee5e4aa0a11b46a6285fa0a29ae0f254914cda194b",
+    "claims.jsonl": "0b435f3a8e2a314c63dbe8ca8a1627d244e9db41bee1d474ff6012472fa538fc",
+    "entities.jsonl": "8c17c8621004c8ae63a1b8eabe937bb84b5864c7adab91aaac4afcb45e6ef3d5",
+    "relations.jsonl": "502ee6387f7c4133039027c7614173a8bac5132b87600c15b2760947f0b264d1"
+  },
+  "aura_snapshot": {
+    "database": "572d5570",
+    "verified_at_utc": "2026-12-05T10:55:27.633674+00:00",
+    "graph_sha256": "5c7ede32d756e054911e13f6271d1aa1d90daef69c3c4b641490d4599a8c8752",
+    "entity_label": "Entity",
+    "relationship_scope": "all directed relationships between Entity nodes"
+  }
+}
