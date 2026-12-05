@@ -1,5 +1,6 @@
 "use client";
 
+import { currentUiLanguage, translate } from "@/lib/language";
 import { useMemo } from "react";
 import {
   ExportedMessageRepository,
@@ -19,7 +20,7 @@ import {
 
 const metadata = (thread: StoredThread) => ({
   remoteId: thread.id,
-  title: thread.title,
+  title: thread.title === "New chat" ? undefined : thread.title,
   status: thread.archived ? ("archived" as const) : ("regular" as const),
   lastMessageAt: new Date(thread.updated_at),
 });
@@ -32,6 +33,7 @@ function useHistoryAdapters() {
     () => ({
       history: {
         async load() {
+          const t = translate[currentUiLanguage()];
           const id = aui.threadListItem.getState().remoteId;
           if (!id) return { messages: [] };
           const rows = await api<StoredMessage[]>(`/${id}/messages`);
@@ -50,7 +52,10 @@ function useHistoryAdapters() {
                         : {
                             type: "incomplete" as const,
                             reason: "error" as const,
-                            error: "Câu trả lời bị gián đoạn. Bấm thử lại.",
+                            error: t(
+                              "Câu trả lời bị gián đoạn. Bấm thử lại.",
+                              "The answer was interrupted. Try again.",
+                            ),
                           },
                   }
                 : {}),
@@ -130,10 +135,17 @@ function useThreadRuntime() {
   const model = useMemo<ChatModelAdapter>(
     () => ({
       async *run({ messages, abortSignal }) {
+        const language = currentUiLanguage();
+        const t = translate[language];
         const { remoteId } = await aui.threadListItem.initialize();
         const user = messages.at(-1);
         if (user?.role !== "user")
-          throw new Error("Chỉ hỗ trợ câu hỏi dạng văn bản.");
+          throw new Error(
+            t(
+              "Chỉ hỗ trợ câu hỏi dạng văn bản.",
+              "Only text questions are supported.",
+            ),
+          );
         const previous = messages.at(-2);
         const parentId =
           previous?.metadata.custom?.serverMessageId || previous?.id || null;
@@ -145,15 +157,23 @@ function useThreadRuntime() {
           `/api/backend/threads/${remoteId}/messages`,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              "Accept-Language": language,
+            },
             signal: abortSignal,
-            body: JSON.stringify({ id: user.id, content, parent_id: parentId }),
+            body: JSON.stringify({
+              id: user.id,
+              content,
+              parent_id: parentId,
+              ui_language: language,
+            }),
           },
         );
         let text = "",
           finished = false;
         let custom: Record<string, unknown> = {};
-        for await (const { event, data } of readEvents(response)) {
+        for await (const { event, data } of readEvents(response, language)) {
           if (event === "error") throw new Error(String(data.message));
           if (event === "start") custom = { serverMessageId: data.message_id };
           if (event === "token") text += String(data.text ?? "");
@@ -162,7 +182,12 @@ function useThreadRuntime() {
           yield { content: [{ type: "text", text }], metadata: { custom } };
         }
         if (!finished && !abortSignal.aborted)
-          throw new Error("Stream bị gián đoạn. Bạn có thể thử lại.");
+          throw new Error(
+            t(
+              "Câu trả lời bị gián đoạn. Bạn có thể thử lại.",
+              "The response stream was interrupted. Try again.",
+            ),
+          );
       },
     }),
     [aui],

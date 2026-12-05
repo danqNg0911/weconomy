@@ -11,6 +11,13 @@ from .config import Settings
 class LLMError(Exception):
     """Safe message to show to the client; never include provider response bodies."""
 
+    def __init__(self, vietnamese: str, english: str):
+        super().__init__(vietnamese)
+        self.english = english
+
+    def localized(self, language: str) -> str:
+        return self.english if language == "en" else str(self)
+
 
 def request_body(settings: Settings, history, instruction: str | None = None, max_tokens: int | None = None):
     messages = [{"role": "system", "content": instruction or settings.llm_system_prompt}]
@@ -49,10 +56,14 @@ async def stream_text(
         not settings.cloudflare_account_id or not settings.cloudflare_api_token.get_secret_value()
     ):
         raise LLMError(
-            "Điền CLOUDFLARE_ACCOUNT_ID và CLOUDFLARE_API_TOKEN trong backend .env, rồi khởi động lại backend."
+            "Điền CLOUDFLARE_ACCOUNT_ID và CLOUDFLARE_API_TOKEN trong backend .env, rồi khởi động lại backend.",
+            "Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in the backend .env file and restart the backend.",
         )
     if not settings.openai_model or not settings.openai_api_key.get_secret_value():
-        raise LLMError("Thiếu OPENAI_MODEL hoặc OPENAI_API_KEY trong cấu hình backend.")
+        raise LLMError(
+            "Thiếu OPENAI_MODEL hoặc OPENAI_API_KEY trong cấu hình backend.",
+            "The backend configuration is missing OPENAI_MODEL or OPENAI_API_KEY.",
+        )
     endpoint = "chat/completions" if settings.openai_api_mode == "chat" else "responses"
     base = (settings.openai_base_url or "https://api.openai.com/v1").rstrip("/")
     headers = {
@@ -79,14 +90,17 @@ async def stream_text(
                             codes = set()
                         if codes & {5018, 3041}:
                             raise LLMError(
-                                "Tài khoản Cloudflare chưa được cấp quyền dùng model này (HTTP 403/5018). Cần đăng ký quyền truy cập trên trang model trước khi chat."
+                                "Tài khoản Cloudflare chưa được cấp quyền dùng model này (HTTP 403/5018). Cần đăng ký quyền truy cập trên trang model trước khi chat.",
+                                "This Cloudflare account lacks access to the model (HTTP 403/5018). Request access on the model page before chatting.",
                             )
                     if response.status_code == 429:
                         raise LLMError(
-                            "Provider đang quá tải hoặc đã giới hạn tần suất/quota (HTTP 429). Hãy chờ rồi thử lại."
+                            "Provider đang quá tải hoặc đã giới hạn tần suất/quota (HTTP 429). Hãy chờ rồi thử lại.",
+                            "The provider is busy or has reached a rate or quota limit (HTTP 429). Wait and try again.",
                         )
                     raise LLMError(
-                        f"LLM trả HTTP {response.status_code}. Kiểm tra API key, Base URL và tên model."
+                        f"LLM trả HTTP {response.status_code}. Kiểm tra API key, Base URL và tên model.",
+                        f"The LLM returned HTTP {response.status_code}. Check the API key, base URL and model name.",
                     )
                 async for line in response.aiter_lines():
                     if not line.startswith("data:"):
@@ -103,7 +117,10 @@ async def stream_text(
                         "response.failed",
                         "response.incomplete",
                     }:
-                        raise LLMError("LLM báo lỗi hoặc chưa hoàn tất câu trả lời. Hãy thử lại.")
+                        raise LLMError(
+                            "LLM báo lỗi hoặc chưa hoàn tất câu trả lời. Hãy thử lại.",
+                            "The LLM reported an error or did not finish the response. Please try again.",
+                        )
                     chunk, truncated = "", False
                     if settings.openai_api_mode == "chat":
                         for choice in event.get("choices", []):
@@ -123,9 +140,16 @@ async def stream_text(
                         yield chunk
                     if truncated:
                         raise LLMError(
-                            "LLM đã đạt giới hạn token; phản hồi chưa hoàn tất. Hãy rút gọn câu hỏi hoặc tăng ngân sách token."
+                            "LLM đã đạt giới hạn token; phản hồi chưa hoàn tất. Hãy rút gọn câu hỏi hoặc tăng ngân sách token.",
+                            "The response reached the token limit. Shorten the question or increase the token budget.",
                         )
     except (httpx.RequestError, TimeoutError) as exc:
-        raise LLMError("Không kết nối được LLM hoặc đã hết thời gian chờ. Kiểm tra router/endpoint.") from exc
+        raise LLMError(
+            "Không kết nối được LLM hoặc đã hết thời gian chờ. Kiểm tra router/endpoint.",
+            "The LLM connection failed or timed out. Check the router or endpoint.",
+        ) from exc
     if not finished or not received:
-        raise LLMError("LLM trả stream rỗng hoặc bị gián đoạn. Hãy thử lại.")
+        raise LLMError(
+            "LLM trả stream rỗng hoặc bị gián đoạn. Hãy thử lại.",
+            "The response stream was empty or interrupted. Please try again.",
+        )

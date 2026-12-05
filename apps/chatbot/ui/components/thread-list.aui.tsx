@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -55,6 +56,7 @@ export const ThreadListSearch = forwardRef<
     onValueChange: (value: string) => void;
   }
 >(({ className, value, onValueChange, ...props }, ref) => {
+  const { t } = useLanguage();
   return (
     <div data-slot="aui_thread-list-search" className="relative px-0.5 py-1">
       <SearchIcon
@@ -66,8 +68,8 @@ export const ThreadListSearch = forwardRef<
         type="search"
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
-        aria-label="Search threads"
-        placeholder="Search threads"
+        aria-label={t("Tìm cuộc trò chuyện", "Search threads")}
+        placeholder={t("Tìm cuộc trò chuyện", "Search threads")}
         className={cn("h-8 ps-8 text-sm", className)}
         {...props}
       />
@@ -161,6 +163,7 @@ export type ThreadListGroup = { label: string; indices: number[] };
  * in which case `filteredIndices` keeps the runtime order.
  */
 export const useThreadListGroups = (searchQuery = "") => {
+  const { t } = useLanguage();
   const threadIds = useAuiState((s) => s.threads.threadIds);
   const threadItems = useAuiState((s) => s.threads.threadItems);
 
@@ -175,7 +178,7 @@ export const useThreadListGroups = (searchQuery = "") => {
       .filter(
         ({ id }) =>
           !query ||
-          (itemsById.get(id)?.title || "New Chat")
+          (itemsById.get(id)?.title || t("Cuộc trò chuyện mới", "New Chat"))
             .toLowerCase()
             .includes(query),
       )
@@ -209,12 +212,13 @@ export const useThreadListGroups = (searchQuery = "") => {
       }
     }
     return { threadIds, filteredIndices, groups: result };
-  }, [threadIds, threadItems, query, startOfToday]);
+  }, [threadIds, threadItems, query, startOfToday, t]);
 };
 
 const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
   searchQuery = "",
 }) => {
+  const { t } = useLanguage();
   const { threadIds, filteredIndices, groups } =
     useThreadListGroups(searchQuery);
   const query = searchQuery.trim();
@@ -225,7 +229,7 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
         data-slot="aui_thread-list-empty"
         className="text-muted-foreground px-2.5 py-4 text-sm"
       >
-        No threads found
+        {t("Không tìm thấy cuộc trò chuyện", "No threads found")}
       </div>
     );
   }
@@ -246,7 +250,11 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
         data-slot="aui_thread-list-group-label"
         className="text-muted-foreground px-2.5 pt-3 pb-1 text-xs font-medium"
       >
-        {group.label}
+        {group.label === "Today"
+          ? t("Hôm nay", "Today")
+          : group.label === "Yesterday"
+            ? t("Hôm qua", "Yesterday")
+            : t("Trước đó", "Earlier")}
       </div>
       {group.indices.map((index) => (
         <ThreadListPrimitive.ItemByIndex
@@ -263,6 +271,7 @@ export const ThreadListNew = forwardRef<
   HTMLButtonElement,
   ComponentPropsWithoutRef<typeof Button> & { labelClassName?: string }
 >(({ className, labelClassName, children, ...props }, ref) => {
+  const { t } = useLanguage();
   return (
     <ThreadListPrimitive.New
       render={
@@ -288,7 +297,7 @@ export const ThreadListNew = forwardRef<
             data-slot="aui_thread-list-new-label"
             className={cn("whitespace-nowrap", labelClassName)}
           >
-            New Thread
+            {t("Cuộc trò chuyện mới", "New Thread")}
           </span>
         </>
       )}
@@ -299,10 +308,11 @@ export const ThreadListNew = forwardRef<
 ThreadListNew.displayName = "ThreadListNew";
 
 const ThreadListSkeleton: FC = () => {
+  const { t } = useLanguage();
   return (
     <div
       role="status"
-      aria-label="Loading threads"
+      aria-label={t("Đang tải cuộc trò chuyện", "Loading threads")}
       className="flex flex-col gap-0.5"
     >
       {Array.from({ length: 5 }, (_, i) => (
@@ -323,6 +333,7 @@ const ThreadListSkeleton: FC = () => {
 };
 
 export const ThreadListItem: FC = () => {
+  const { t } = useLanguage();
   const isRunning = useAuiState((s) => s.threadListItem.isRunning);
   const [isRenaming, setIsRenaming] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -363,9 +374,13 @@ export const ThreadListItem: FC = () => {
             data-slot="aui_thread-list-item-title"
             className="min-w-0 flex-1 truncate"
           >
-            <ThreadListItemPrimitive.Title fallback="New Chat" />
+            <ThreadListItemPrimitive.Title
+              fallback={t("Cuộc trò chuyện mới", "New Chat")}
+            />
           </span>
-          {isRunning && <span className="sr-only">Running</span>}
+          {isRunning && (
+            <span className="sr-only">{t("Đang trả lời", "Running")}</span>
+          )}
         </ThreadListItemPrimitive.Trigger>
       )}
       <ThreadListItemMore onRename={() => setIsRenaming(true)} />
@@ -376,6 +391,7 @@ export const ThreadListItem: FC = () => {
 const ThreadListItemRename: FC<{
   onDone: (restoreFocus: boolean) => void;
 }> = ({ onDone }) => {
+  const { t } = useLanguage();
   const aui = useAui();
   const title = useAuiState((s) => s.threadListItem.title) ?? "";
   const [value, setValue] = useState(title);
@@ -419,7 +435,7 @@ const ThreadListItemRename: FC<{
       ref={inputRef}
       autoFocus
       data-slot="aui_thread-list-item-rename"
-      aria-label="Rename thread"
+      aria-label={t("Đổi tên cuộc trò chuyện", "Rename thread")}
       value={value}
       className="h-7 min-w-0 flex-1 ps-2.5 pe-9 text-sm"
       onChange={(event) => setValue(event.target.value)}
@@ -440,6 +456,7 @@ const ThreadListItemRename: FC<{
 };
 
 const ThreadListItemMore: FC<{ onRename: () => void }> = ({ onRename }) => {
+  const { t } = useLanguage();
   return (
     <ThreadListItemMorePrimitive.Root sharedFocusGroup>
       <ThreadListItemMorePrimitive.Trigger
@@ -453,7 +470,7 @@ const ThreadListItemMore: FC<{ onRename: () => void }> = ({ onRename }) => {
         }
       >
         <MoreHorizontalIcon className="size-3.5" />
-        <span className="sr-only">More options</span>
+        <span className="sr-only">{t("Tùy chọn khác", "More options")}</span>
       </ThreadListItemMorePrimitive.Trigger>
       <ThreadListItemMorePrimitive.Content
         side="right"
@@ -468,7 +485,7 @@ const ThreadListItemMore: FC<{ onRename: () => void }> = ({ onRename }) => {
           onSelect={onRename}
         >
           <PencilIcon className="size-4" />
-          Rename
+          {t("Đổi tên", "Rename")}
         </ThreadListItemMorePrimitive.Item>
         <ThreadListItemPrimitive.Archive
           render={
@@ -479,7 +496,7 @@ const ThreadListItemMore: FC<{ onRename: () => void }> = ({ onRename }) => {
           }
         >
           <ArchiveIcon className="size-4" />
-          Archive
+          {t("Lưu trữ", "Archive")}
         </ThreadListItemPrimitive.Archive>
         <ThreadListItemPrimitive.Delete
           render={
@@ -490,7 +507,7 @@ const ThreadListItemMore: FC<{ onRename: () => void }> = ({ onRename }) => {
           }
         >
           <TrashIcon className="size-4" />
-          Delete
+          {t("Xóa", "Delete")}
         </ThreadListItemPrimitive.Delete>
       </ThreadListItemMorePrimitive.Content>
     </ThreadListItemMorePrimitive.Root>

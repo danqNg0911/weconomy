@@ -1,3 +1,5 @@
+import { currentUiLanguage, type UiLanguage } from "./language";
+
 export type StoredThread = {
   id: string;
   title: string;
@@ -14,9 +16,13 @@ export type StoredMessage = {
 };
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const language = currentUiLanguage();
   const response = await fetch(`/api/backend/threads${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Accept-Language": language,
+    },
     cache: "no-store",
   });
   if (!response.ok) {
@@ -24,23 +30,35 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(
       typeof error?.detail === "string"
         ? error.detail
-        : `Chat API error (${response.status})`,
+        : language === "en"
+          ? `Chat API error (${response.status})`
+          : `Lỗi dịch vụ trò chuyện (${response.status})`,
     );
   }
   return response.status === 204 ? (undefined as T) : response.json();
 }
 
 /** Incremental SSE parser: handles UTF-8 split across network chunks. */
-export async function* readEvents(response: Response) {
+export async function* readEvents(
+  response: Response,
+  language: UiLanguage = "vi",
+) {
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw new Error(
       typeof body?.detail === "string"
         ? body.detail
-        : "Không gửi được tin nhắn.",
+        : language === "en"
+          ? "Could not send the message."
+          : "Không gửi được tin nhắn.",
     );
   }
-  if (!response.body) throw new Error("Empty response stream");
+  if (!response.body)
+    throw new Error(
+      language === "en"
+        ? "Empty response stream"
+        : "Máy chủ trả về luồng rỗng.",
+    );
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";

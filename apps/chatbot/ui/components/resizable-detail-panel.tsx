@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/components/language-provider";
 import { useRef, useState, type ReactNode } from "react";
 
 export function ResizableDetailPanel({
@@ -9,6 +10,7 @@ export function ResizableDetailPanel({
   label: string;
   children: ReactNode;
 }) {
+  const { t } = useLanguage();
   const panel = useRef<HTMLElement>(null);
   const dragging = useRef(false);
   const [width, setWidth] = useState(45);
@@ -25,14 +27,17 @@ export function ResizableDetailPanel({
       <div
         role="separator"
         tabIndex={0}
-        aria-label="Đổi độ rộng panel chi tiết"
+        aria-label={t("Đổi độ rộng bảng chi tiết", "Resize details panel")}
         aria-orientation="vertical"
         aria-controls="detail-panel"
         aria-valuemin={30}
         aria-valuemax={70}
         aria-valuenow={Math.round(width)}
         aria-valuetext={`${Math.round(width)}%`}
-        title="Kéo để đổi độ rộng; nhấp đúp để đặt lại"
+        title={t(
+          "Kéo để đổi độ rộng, nhấp đúp để đặt lại",
+          "Drag to resize, double-click to reset",
+        )}
         className="group absolute inset-y-0 -left-1 z-40 hidden w-2 cursor-col-resize touch-none outline-none md:block"
         onPointerDown={(event) => {
           if (event.button !== 0) return;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/components/language-provider";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuiState } from "@assistant-ui/react";
 import { ListFilter, Network, X } from "lucide-react";
@@ -21,6 +22,7 @@ export function GraphPanel({
   onClose: () => void;
   selectedGraph?: GraphSelection | null;
 }) {
+  const { t, language } = useLanguage();
   const [evidenceOpen, setEvidenceOpen] = useState(false);
   const threadId = useAuiState((s) => s.threads.mainThreadId);
   const message = useAuiState((s) =>
@@ -112,16 +114,28 @@ export function GraphPanel({
     try {
       const response = await fetch("/api/backend/graph/example", {
         method: "POST",
+        headers: { "Accept-Language": language },
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Không tải được graph.");
+      if (!response.ok)
+        throw new Error(
+          data.detail ||
+            t("Không tải được đồ thị.", "Could not load the graph."),
+        );
       const result = parseQueryGraph(data.graph);
       if (!result?.nodes.length)
-        throw new Error("Không tìm thấy quan hệ quanh TDK Ventures.");
+        throw new Error(
+          t(
+            "Không tìm thấy quan hệ quanh TDK Ventures.",
+            "No relationships found around TDK Ventures.",
+          ),
+        );
       setSample({ context, graph: result });
     } catch (error) {
       setError(
-        error instanceof Error ? error.message : "Không tải được graph.",
+        error instanceof Error
+          ? error.message
+          : t("Không tải được đồ thị.", "Could not load the graph."),
       );
     } finally {
       setLoading(false);
@@ -135,12 +149,12 @@ export function GraphPanel({
       <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
         <Network className="size-4" />
         <h2 id="graph-heading" className="flex-1 font-semibold">
-          Đồ thị truy vấn
+          {t("Đồ thị truy vấn", "Query graph")}
         </h2>
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Hiện evidence"
+          aria-label={t("Hiện trích dẫn", "Show evidence")}
           aria-expanded={evidenceOpen}
           aria-controls="graph-evidence"
           onClick={() => setEvidenceOpen(!evidenceOpen)}
@@ -151,7 +165,7 @@ export function GraphPanel({
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Đóng đồ thị"
+          aria-label={t("Đóng đồ thị", "Close graph")}
           onClick={onClose}
         >
           <X />
@@ -161,10 +175,19 @@ export function GraphPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-muted-foreground">
             {showingSample
-              ? "Ví dụ AuraDB · TDK Ventures · tối đa 2 hop"
+              ? t(
+                  "Ví dụ AuraDB · TDK Ventures · tối đa 2 bước",
+                  "AuraDB example · TDK Ventures · up to 2 hops",
+                )
               : selectedGraph?.threadId === threadId
-                ? "Đồ thị của câu trả lời đã chọn"
-                : "Đồ thị của tin nhắn mới nhất"}
+                ? t(
+                    "Đồ thị của câu trả lời đã chọn",
+                    "Graph for the selected answer",
+                  )
+                : t(
+                    "Đồ thị của tin nhắn mới nhất",
+                    "Graph for the latest message",
+                  )}
           </span>
           {showingSample ? (
             <Button
@@ -175,7 +198,7 @@ export function GraphPanel({
                 setError("");
               }}
             >
-              Đóng ví dụ
+              {t("Đóng ví dụ", "Close example")}
             </Button>
           ) : (
             <Button
@@ -184,7 +207,9 @@ export function GraphPanel({
               disabled={loading}
               onClick={loadSample}
             >
-              {loading ? "Đang tải…" : "Thử graph AuraDB"}
+              {loading
+                ? t("Đang tải…", "Loading…")
+                : t("Thử đồ thị AuraDB", "Try the AuraDB graph")}
             </Button>
           )}
         </div>
@@ -206,9 +231,17 @@ export function GraphPanel({
         ) : (
           <div className="text-muted-foreground flex min-h-40 flex-1 flex-col items-center justify-center gap-3 p-8 text-center text-sm">
             <Network className="size-8 opacity-50" />
-            <p>Chưa có đồ thị cho câu trả lời này.</p>
             <p>
-              Đường đi truy vấn sẽ xuất hiện tại đây khi có kết quả GraphRAG.
+              {t(
+                "Chưa có đồ thị cho câu trả lời này.",
+                "No graph is available for this answer.",
+              )}
+            </p>
+            <p>
+              {t(
+                "Đường đi truy vấn sẽ xuất hiện tại đây khi có kết quả GraphRAG.",
+                "Query paths will appear here when GraphRAG returns results.",
+              )}
             </p>
           </div>
         )}
@@ -220,7 +253,7 @@ export function GraphPanel({
           >
             <div className="flex shrink-0 items-center justify-between px-4 py-3">
               <h3 id="evidence-heading" className="text-sm font-semibold">
-                Evidence{" "}
+                {t("Trích dẫn", "Evidence")}{" "}
                 <span
                   aria-live="polite"
                   className="text-muted-foreground font-normal"
@@ -232,7 +265,7 @@ export function GraphPanel({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label="Đóng evidence"
+                aria-label={t("Đóng trích dẫn", "Close evidence")}
                 onClick={() => setEvidenceOpen(false)}
               >
                 <X />
@@ -256,7 +289,7 @@ export function GraphPanel({
                     setSelection(null);
                   }}
                 >
-                  Bỏ lọc
+                  {t("Bỏ lọc", "Clear filter")}
                 </Button>
               </div>
             )}
@@ -264,15 +297,30 @@ export function GraphPanel({
               {!evidence.length ? (
                 <p className="text-muted-foreground text-sm">
                   {activeFilter
-                    ? "Chưa có trích dẫn cho mục đã chọn."
+                    ? t(
+                        "Chưa có trích dẫn cho mục đã chọn.",
+                        "No citations for the selected item.",
+                      )
                     : showingSample
-                      ? "Chưa tìm thấy trích dẫn nguồn cho dữ liệu ví dụ này."
+                      ? t(
+                          "Chưa tìm thấy trích dẫn nguồn cho dữ liệu ví dụ này.",
+                          "No source citations found for this example.",
+                        )
                       : evidenceStatus === "missing_index"
-                        ? "Chưa có chỉ mục dữ liệu nguồn để tra cứu claim. Cần nhập bộ Parquet/export vào backend."
+                        ? t(
+                            "Chưa có chỉ mục dữ liệu nguồn để tra cứu claim. Cần nhập bộ Parquet/export vào backend.",
+                            "The source index is missing. Import the Parquet export into the backend to look up claims.",
+                          )
                         : evidenceStatus === "partial" ||
                             evidenceStatus === "missing_source"
-                          ? "Chưa tìm được đoạn trích gốc cho các cạnh này trong dữ liệu nguồn hiện có."
-                          : "Chưa có trích dẫn cho đồ thị này."}
+                          ? t(
+                              "Chưa tìm được đoạn trích gốc cho các cạnh này trong dữ liệu nguồn hiện có.",
+                              "No original passages were found for these edges in the available sources.",
+                            )
+                          : t(
+                              "Chưa có trích dẫn cho đồ thị này.",
+                              "No citations for this graph.",
+                            )}
                 </p>
               ) : (
                 graph && (

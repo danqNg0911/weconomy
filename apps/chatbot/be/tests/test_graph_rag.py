@@ -175,26 +175,29 @@ async def test_article_question_is_not_a_name_even_if_classifier_says_name(monke
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("language", ["en", "vi"])
 @pytest.mark.parametrize("introduction", ["ExampleCo CEO Jane Doe", "Former ExampleCo CEO Jane Doe"])
-async def test_name_answer_uses_only_the_role_confirmed_by_the_quote(monkeypatch, introduction):
+async def test_name_answer_uses_only_the_role_confirmed_by_the_quote(monkeypatch, introduction, language):
     graph = {"nodes": [{"id": "p", "label": "Jane Doe"}, {"id": "c", "label": "ExampleCo"}],
              "edges": [{"id": "r", "source": "p", "target": "c", "label": "CEO_OF"}],
              "evidence": [{"id": "proof", "targetId": "r", "targetType": "edge", "assertionStatus": "reported",
                            "quote": f"{introduction}, and others commented. Some wrote memos."}]}
     async def classify(*args):
-        return "name", None
+        return "name", None, args[3], args[1]
 
-    monkeypatch.setattr(guards, "check", classify)
+    monkeypatch.setattr(guards, "assess", classify)
     monkeypatch.setattr(graph_rag, "retrieve", lambda *_: {
         "graph": graph, "metadata": {"seed_ids": ["p"], "paths": []},
     })
-    text, details, instruction = await graph_rag.prepare(Settings(_env_file=None), "Janne Doe", [])
+    text, details, instruction = await graph_rag.prepare(Settings(_env_file=None), "Janne Doe", [], language)
     assert details["metadata"]["resolved_name"] == "Jane Doe"
     assert details["metadata"]["citation_ids"] == ["proof"]
     if introduction.startswith("Former"):
         assert text is None and "Former ExampleCo CEO Jane Doe" in instruction
+        assert ("Write the answer in English." if language == "en" else "Write the answer in Vietnamese.") in instruction
     else:
-        assert text.startswith("Jane Doe là CEO của ExampleCo. [Nguồn 1](/evidence/1)")
+        prefix = "Jane Doe is the CEO of ExampleCo. [Source 1]" if language == "en" else "Jane Doe là CEO của ExampleCo. [Nguồn 1]"
+        assert text.startswith(f"{prefix}(/evidence/1)")
         assert "memos" not in text and instruction is None
 
 
@@ -216,9 +219,9 @@ async def test_name_lookup_clarifies_before_synthesis(monkeypatch, matches, expe
             return []
 
     async def allow_name(*args):
-        return "name", None
+        return "name", None, args[3], args[1]
 
-    monkeypatch.setattr(guards, "check", allow_name)
+    monkeypatch.setattr(guards, "assess", allow_name)
     monkeypatch.setattr(graph_rag, "retrieve", lambda *args: graph_rag.traverse(Transaction(), *args))
     text, _, instruction = await graph_rag.prepare(Settings(_env_file=None), "Tim Cook", [])
     assert expected in text and instruction is None
@@ -244,7 +247,7 @@ async def test_ceo_clarification_still_checks_safety_and_searches_company(monkey
 @pytest.mark.anyio
 async def test_ceo_lookup_confirms_the_pair_in_the_quote(monkeypatch):
     async def role(*args):
-        return "ceo", None
+        return "ceo", None, args[3], args[1]
 
     names = ["ExampleCo", "Alex Lee", "Jamie Doe"]
     graph = {"nodes": [{"id": n, "label": n} for n in names], "edges": [], "evidence": []}
@@ -252,7 +255,7 @@ async def test_ceo_lookup_confirms_the_pair_in_the_quote(monkeypatch):
         graph["edges"].append({"id": person, "source": person, "target": names[0], "label": "CEO_OF"})
         graph["evidence"].append({"id": person, "targetType": "edge", "targetId": person, "assertionStatus": "reported",
                                   "quote": "OtherCo CEO Alex Lee, and ExampleCo CEO Jamie Doe commented."})
-    monkeypatch.setattr(guards, "check", role)
+    monkeypatch.setattr(guards, "assess", role)
     monkeypatch.setattr(graph_rag, "retrieve", lambda *_: {"graph": graph, "metadata": {"seed_ids": names[:1], "paths": []}})
     text, _, instruction = await graph_rag.prepare(Settings(_env_file=None), "CEO của ExampleCo", [])
     assert "Jamie Doe là CEO của ExampleCo" in text and "Alex Lee" not in text and instruction is None
@@ -284,7 +287,8 @@ def test_pipeline_persists_graph_or_refusal_and_replays(tmp_path, monkeypatch, b
 
     async def check(*args):
         calls.append("guards")
-        return ("domain", guards.DOMAIN) if blocked else (None, None)
+        gate, refusal = ("domain", guards.DOMAIN) if blocked else (None, None)
+        return gate, refusal, args[3], args[1]
 
     async def structured(*args):
         calls.append("plan")
@@ -313,7 +317,7 @@ def test_pipeline_persists_graph_or_refusal_and_replays(tmp_path, monkeypatch, b
         assert "https://example.com/source" not in instruction
         yield "TDK Ventures đầu tư vào C2i. [Nguồn 1](/evidence/1)"
 
-    monkeypatch.setattr(guards, "check", check)
+    monkeypatch.setattr(guards, "assess", check)
     monkeypatch.setattr(guards, "structured", structured)
     monkeypatch.setattr(graph_rag, "retrieve", retrieve)
     monkeypatch.setattr("app.routes.stream_text", stream)
@@ -350,12 +354,12 @@ async def test_invalid_guard_output_fails_closed(monkeypatch):
 @pytest.mark.anyio
 async def test_no_matches_returns_without_synthesis(monkeypatch):
     async def check(*args):
-        return None, None
+        return None, None, args[3], args[1]
 
     async def structured(*args):
         return graph_rag.Plan(entities=["Unknown fund"], terms=[], relations=[])
 
-    monkeypatch.setattr(guards, "check", check)
+    monkeypatch.setattr(guards, "assess", check)
     monkeypatch.setattr(guards, "structured", structured)
     monkeypatch.setattr(
         graph_rag,
@@ -391,3 +395,27 @@ def test_traversal_global_caps():
     assert len(result["graph"]["nodes"]) <= 5
     assert len(result["graph"]["edges"]) <= 5
     assert result["metadata"]["truncated"]
+
+
+@pytest.mark.anyio
+async def test_explicit_reply_language_preserves_domain_gate_and_ceo_lookup(monkeypatch):
+    lookup = "CEO của NVIDIA"
+    question = f"{lookup}? Answer in English."
+    intent = "business"
+
+    async def classify(settings, instruction, data, schema):
+        assert data["question"] == question
+        if schema is guards.Verdict:
+            return schema(allowed=True, reply_language="en", lookup_question=lookup)
+        return schema(intent=intent)
+
+    monkeypatch.setattr(guards, "structured", classify)
+    monkeypatch.setattr(graph_rag, "retrieve", lambda *args: {
+        "metadata": {"seed_ids": []}, "graph": {"nodes": [], "edges": [], "evidence": []},
+    })
+    text, details, _ = await graph_rag.prepare(Settings(_env_file=None), question, [], "vi")
+    assert "CEO of NVIDIA" in text and details["metadata"]["reply_language"] == "en"
+    question = f"Write a recipe mentioning {lookup}"
+    intent = "other"
+    text, details, _ = await graph_rag.prepare(Settings(_env_file=None), question, [], "vi")
+    assert "international economics" in text and details["metadata"]["blocked_by"] == "domain"

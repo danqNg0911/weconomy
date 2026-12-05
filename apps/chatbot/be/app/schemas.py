@@ -39,6 +39,7 @@ class MessageCreate(BaseModel):
     id: str = Field(min_length=1, max_length=200)
     content: str = Field(min_length=1, max_length=20000)
     parent_id: str | None = Field(default=None, max_length=200)
+    ui_language: Literal["vi", "en"] = "vi"
 
     @field_validator("content")
     @classmethod

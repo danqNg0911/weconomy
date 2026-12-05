@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/components/language-provider";
 import { useEffect, useRef, useState } from "react";
 import type { NVL } from "@neo4j-nvl/base";
 import { Maximize, Minus, Plus } from "lucide-react";
@@ -21,6 +22,7 @@ export function GraphCanvas({
   focusHighlight: boolean;
   onSelect: (target: GraphTarget) => void;
 }) {
+  const { t } = useLanguage();
   const container = useRef<HTMLDivElement>(null);
   const instance = useRef<NVL | null>(null);
   const focusNodes = useRef<string[]>([]);
@@ -51,7 +53,10 @@ export function GraphCanvas({
         element.textContent = text;
         element.className =
           "text-foreground pointer-events-auto cursor-pointer whitespace-nowrap text-xs hover:underline focus-visible:underline";
-        element.setAttribute("aria-label", `Lọc trích dẫn cho ${text}`);
+        element.setAttribute(
+          "aria-label",
+          t(`Lọc trích dẫn cho ${text}`, `Filter evidence for ${text}`),
+        );
         element.onclick = (event) => {
           event.stopPropagation();
           onSelect(target);
@@ -147,13 +152,18 @@ export function GraphCanvas({
     }
     mount().catch(() => {
       if (!disposed)
-        setError("Không khởi tạo được đồ thị. Hãy đóng và mở lại panel.");
+        setError(
+          t(
+            "Không khởi tạo được đồ thị. Hãy đóng và mở lại bảng.",
+            "Could not initialize the graph. Close and reopen the panel.",
+          ),
+        );
     });
     return () => {
       disposed = true;
       cleanup();
     };
-  }, [graph, onSelect]);
+  }, [graph, onSelect, t]);
   useEffect(() => {
     if (!renderer || renderer !== instance.current) return;
     const edge =
@@ -196,7 +206,7 @@ export function GraphCanvas({
   return (
     <div
       className="relative h-full min-h-0 min-w-0 flex-1"
-      aria-label="Đồ thị truy vấn Neo4j"
+      aria-label={t("Đồ thị truy vấn Neo4j", "Neo4j query graph")}
     >
       <div
         ref={container}
@@ -212,7 +222,7 @@ export function GraphCanvas({
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Phóng to"
+          aria-label={t("Phóng to", "Zoom in")}
           onClick={() => zoom(1.2)}
         >
           <Plus />
@@ -220,7 +230,7 @@ export function GraphCanvas({
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Thu nhỏ"
+          aria-label={t("Thu nhỏ", "Zoom out")}
           onClick={() => zoom(1 / 1.2)}
         >
           <Minus />
@@ -228,7 +238,7 @@ export function GraphCanvas({
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Vừa khung đồ thị"
+          aria-label={t("Vừa khung đồ thị", "Fit graph to view")}
           onClick={() =>
             instance.current?.fit(
               graph.nodes.map((n) => n.id),

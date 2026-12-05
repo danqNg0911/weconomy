@@ -42,9 +42,10 @@ class Settings(BaseSettings):
     llm_max_output_tokens: int = Field(default=1024, ge=128, le=4096)
     llm_history_messages: int = Field(default=6, ge=1, le=100)
     llm_system_prompt: str = (
-        "Bạn là trợ lý Weconomy. Trả lời rõ ràng bằng ngôn ngữ người dùng. "
-        "Chỉ hỗ trợ kinh tế và đầu tư quốc tế. Dựa vào dữ liệu đồ thị được cung cấp; "
-        "phân biệt dữ kiện và suy luận, không bịa quan hệ hay nguồn trích dẫn."
+        "You are Weconomy's assistant for international economics and investment. "
+        "Answer clearly in the user's requested language. Ground answers in the supplied graph, "
+        "distinguish evidence from inference, and never invent relationships or citations. "
+        "Keep quoted source text in its original language."
     )
 
     @model_validator(mode="after")

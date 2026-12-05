@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/components/language-provider";
 import { createContext, useContext, useMemo, type ComponentProps } from "react";
 import {
   ArrowUpIcon,
@@ -121,11 +122,6 @@ export function Thread({
     </LinearHistory.Provider>
   );
 }
-const starterPrompts = [
-  "Các quỹ đầu tư vào SpaceX",
-  "Các khoản đầu tư của quỹ TDK Ventures",
-  "Các thương vụ mua lại liên quan đến Cursor",
-];
 
 function PromptSuggestions({
   prompts,
@@ -154,17 +150,36 @@ function PromptSuggestions({
 }
 
 function ThreadWelcome() {
+  const { t } = useLanguage();
+  const starterPrompts = [
+    t("Các quỹ đầu tư vào SpaceX", "Which funds have invested in SpaceX?"),
+    t(
+      "Các khoản đầu tư của quỹ TDK Ventures",
+      "Which companies has TDK Ventures invested in?",
+    ),
+    t(
+      "Các thương vụ mua lại liên quan đến Cursor",
+      "Which acquisitions involve Cursor?",
+    ),
+  ];
   return (
     <div className="mb-6 flex flex-col gap-4 px-2">
       <p className="fade-in slide-in-from-bottom-1 animate-in fill-mode-both text-2xl font-medium tracking-tight duration-200">
-        Bạn muốn tìm hiểu về doanh nghiệp hay khoản đầu tư nào?
+        {t(
+          "Bạn muốn tìm hiểu về doanh nghiệp hay khoản đầu tư nào?",
+          "Which company or investment would you like to explore?",
+        )}
       </p>
-      <PromptSuggestions prompts={starterPrompts} label="Gợi ý bắt đầu" />
+      <PromptSuggestions
+        prompts={starterPrompts}
+        label={t("Gợi ý bắt đầu", "Suggested questions")}
+      />
     </div>
   );
 }
 
 function FollowUpSuggestions() {
+  const { t } = useLanguage();
   const last = useAuiState((s) => s.thread.messages.at(-1));
   const previous = useAuiState((s) => s.thread.messages.at(-2));
   const isRunning = useAuiState((s) => s.thread.isRunning);
@@ -231,10 +246,19 @@ function FollowUpSuggestions() {
     if (!source || !target || source === target) continue;
     const prompt =
       edge.label === "INVESTED_IN"
-        ? `Bài báo nói gì về khoản đầu tư của ${source} vào ${target}?`
+        ? t(
+            `Bài báo nói gì về khoản đầu tư của ${source} vào ${target}?`,
+            `What does the article say about ${source}'s investment in ${target}?`,
+          )
         : edge.label === "ACQUIRED"
-          ? `Bài báo nêu gì về giá và trạng thái thương vụ giữa ${source} và ${target}?`
-          : `Bài báo giải thích quan hệ giữa ${source} và ${target} như thế nào?`;
+          ? t(
+              `Bài báo nêu gì về giá và trạng thái thương vụ giữa ${source} và ${target}?`,
+              `What price and deal status does the article report for ${source} and ${target}?`,
+            )
+          : t(
+              `Bài báo giải thích quan hệ giữa ${source} và ${target} như thế nào?`,
+              `How does the article describe the relationship between ${source} and ${target}?`,
+            );
     if (prompt.toLowerCase() !== previousQuestion) prompts.add(prompt);
     if (prompts.size === 2) break;
   }
@@ -242,13 +266,19 @@ function FollowUpSuggestions() {
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-muted-foreground text-xs font-medium">Hỏi tiếp</p>
-      <PromptSuggestions prompts={[...prompts]} label="Gợi ý hỏi tiếp" />
+      <p className="text-muted-foreground text-xs font-medium">
+        {t("Hỏi tiếp", "Follow up")}
+      </p>
+      <PromptSuggestions
+        prompts={[...prompts]}
+        label={t("Gợi ý hỏi tiếp", "Suggested follow-up questions")}
+      />
     </div>
   );
 }
 
 function Composer() {
+  const { t } = useLanguage();
   return (
     <ComposerPrimitive.Root className="relative flex w-full flex-col">
       <ComposerPrimitive.AttachmentDropzone
@@ -258,12 +288,12 @@ function Composer() {
       >
         <ComposerAttachments />
         <ComposerPrimitive.Input
-          placeholder="Send a message..."
+          placeholder={t("Nhập tin nhắn…", "Send a message...")}
           className="placeholder:text-muted-foreground max-h-48 min-h-10 w-full resize-none bg-transparent px-2.5 py-1 text-base leading-6 outline-none"
           rows={1}
           autoFocus
           enterKeyHint="send"
-          aria-label="Message input"
+          aria-label={t("Nội dung tin nhắn", "Message input")}
         />
         <ComposerAction />
       </ComposerPrimitive.AttachmentDropzone>
@@ -272,6 +302,7 @@ function Composer() {
 }
 
 function ComposerAction() {
+  const { t } = useLanguage();
   const linearHistory = useContext(LinearHistory);
   return (
     <div className="relative flex items-center justify-between">
@@ -281,7 +312,7 @@ function ComposerAction() {
         <ComposerPrimitive.Send
           render={
             <TooltipIconButton
-              tooltip="Send message"
+              tooltip={t("Gửi tin nhắn", "Send message")}
               side="bottom"
               type="submit"
               variant="default"
@@ -291,7 +322,7 @@ function ComposerAction() {
                 backgroundColor: "var(--accent-color)",
                 color: "var(--accent-foreground)",
               }}
-              aria-label="Send message"
+              aria-label={t("Gửi tin nhắn", "Send message")}
             />
           }
         >
@@ -311,7 +342,7 @@ function ComposerAction() {
                 backgroundColor: "var(--accent-color)",
                 color: "var(--accent-foreground)",
               }}
-              aria-label="Stop generating"
+              aria-label={t("Dừng trả lời", "Stop generating")}
             />
           }
         >
@@ -350,6 +381,7 @@ function UserMessage() {
 }
 
 function UserActionBar() {
+  const { t } = useLanguage();
   const linearHistory = useContext(LinearHistory);
   if (linearHistory) return null;
   return (
@@ -359,7 +391,9 @@ function UserActionBar() {
       className="flex flex-col items-end"
     >
       <ActionBarPrimitive.Edit
-        render={<TooltipIconButton tooltip="Edit" className="p-4" />}
+        render={
+          <TooltipIconButton tooltip={t("Chỉnh sửa", "Edit")} className="p-4" />
+        }
       >
         <PencilIcon />
       </ActionBarPrimitive.Edit>
@@ -368,6 +402,7 @@ function UserActionBar() {
 }
 
 function EditComposer() {
+  const { t } = useLanguage();
   return (
     <MessagePrimitive.Root className="mx-auto flex w-full max-w-[var(--thread-max-width)] flex-col px-2">
       <ComposerPrimitive.Root className="ms-auto flex w-full max-w-[85%] cursor-text flex-col rounded-[var(--composer-radius)] border border-(--aui-border) bg-[var(--composer-bg)] transition-[border-color]">
@@ -379,12 +414,12 @@ function EditComposer() {
           <ComposerPrimitive.Cancel
             render={<Button variant="ghost" size="sm" className="h-8 px-3" />}
           >
-            Cancel
+            {t("Hủy", "Cancel")}
           </ComposerPrimitive.Cancel>
           <ComposerPrimitive.Send
             render={<Button size="sm" className="h-8 px-3" />}
           >
-            Update
+            {t("Cập nhật", "Update")}
           </ComposerPrimitive.Send>
         </div>
       </ComposerPrimitive.Root>
@@ -393,6 +428,7 @@ function EditComposer() {
 }
 
 function AssistantMessage() {
+  const { t } = useLanguage();
   return (
     <MessagePrimitive.Root
       className="fade-in slide-in-from-bottom-1 animate-in relative mx-auto w-full max-w-[var(--thread-max-width)] px-2 duration-150"
@@ -419,7 +455,9 @@ function AssistantMessage() {
             >
               <div className="text-muted-foreground flex items-center gap-2">
                 <LoaderIcon className="size-4 animate-spin" />
-                <span className="text-sm">{"Thinking..."}</span>
+                <span className="text-sm">
+                  {t("Đang suy nghĩ…", "Thinking...")}
+                </span>
               </div>
             </AuiIf>
           </div>
@@ -435,13 +473,16 @@ function AssistantMessage() {
 }
 
 function CitationLink({ href, children }: ComponentProps<"a">) {
+  const { t } = useLanguage();
   const onViewGraph = useContext(ViewGraph);
   const threadId = useAuiState((s) => s.threads.mainThreadId);
   const messageId = useAuiState((s) => s.message.id);
   const raw = useAuiState((s) => s.message.metadata.custom?.graph);
   const metadata = useAuiState((s) => s.message.metadata.custom?.metadata);
   const graph = useMemo(() => parseQueryGraph(raw), [raw]);
-  const citation = href ? resolveCitation(graph, metadata, href) : undefined;
+  const citation = href
+    ? resolveCitation(graph, metadata, href, t("Nguồn", "Source"))
+    : undefined;
   const badge =
     "bg-muted text-muted-foreground hover:text-foreground mx-0.5 inline-flex cursor-pointer items-center rounded-md border px-1.5 text-xs font-medium whitespace-nowrap";
   if (citation && onViewGraph && threadId) {
@@ -474,6 +515,7 @@ function AnswerMarkdown() {
 }
 
 function MessageGraphLink() {
+  const { t } = useLanguage();
   const onViewGraph = useContext(ViewGraph);
   const message = useAuiState((s) => s.message);
   const threadId = useAuiState((s) => s.threads.mainThreadId);
@@ -486,7 +528,7 @@ function MessageGraphLink() {
       onClick={() => onViewGraph(threadId, message.id)}
       aria-controls="detail-panel"
     >
-      Xem đồ thị đã truy vấn
+      {t("Xem đồ thị đã truy vấn", "View query graph")}
     </button>
   );
 }
@@ -502,6 +544,7 @@ function MessageError() {
 }
 
 function AssistantActionBar() {
+  const { t } = useLanguage();
   const linearHistory = useContext(LinearHistory);
   return (
     <ActionBarPrimitive.Root
@@ -509,7 +552,9 @@ function AssistantActionBar() {
       autohide="not-last"
       className="text-muted-foreground -ml-1 flex gap-1"
     >
-      <ActionBarPrimitive.Copy render={<TooltipIconButton tooltip="Copy" />}>
+      <ActionBarPrimitive.Copy
+        render={<TooltipIconButton tooltip={t("Sao chép", "Copy")} />}
+      >
         <AuiIf condition={(s) => s.message.isCopied}>
           <CheckIcon />
         </AuiIf>
@@ -518,7 +563,11 @@ function AssistantActionBar() {
         </AuiIf>
       </ActionBarPrimitive.Copy>
       <ActionBarPrimitive.ExportMarkdown
-        render={<TooltipIconButton tooltip="Export as Markdown" />}
+        render={
+          <TooltipIconButton
+            tooltip={t("Xuất Markdown", "Export as Markdown")}
+          />
+        }
       >
         <DownloadIcon />
       </ActionBarPrimitive.ExportMarkdown>
@@ -530,7 +579,9 @@ function AssistantActionBar() {
         <ActionBarPrimitive.Reload
           render={
             <TooltipIconButton
-              tooltip={linearHistory ? "Thử lại" : "Refresh"}
+              tooltip={
+                linearHistory ? t("Thử lại", "Retry") : t("Làm mới", "Refresh")
+              }
             />
           }
         >
@@ -539,12 +590,18 @@ function AssistantActionBar() {
       </AuiIf>
 
       <ActionBarPrimitive.FeedbackPositive
-        render={<TooltipIconButton tooltip="Good response" />}
+        render={
+          <TooltipIconButton tooltip={t("Phản hồi hữu ích", "Good response")} />
+        }
       >
         <ThumbsUpIcon />
       </ActionBarPrimitive.FeedbackPositive>
       <ActionBarPrimitive.FeedbackNegative
-        render={<TooltipIconButton tooltip="Bad response" />}
+        render={
+          <TooltipIconButton
+            tooltip={t("Phản hồi chưa hữu ích", "Bad response")}
+          />
+        }
       >
         <ThumbsDownIcon />
       </ActionBarPrimitive.FeedbackNegative>
@@ -553,6 +610,7 @@ function AssistantActionBar() {
 }
 
 function BranchPicker({ className, ...rest }: { className?: string }) {
+  const { t } = useLanguage();
   const linearHistory = useContext(LinearHistory);
   if (linearHistory) return null;
   return (
@@ -565,14 +623,16 @@ function BranchPicker({ className, ...rest }: { className?: string }) {
       {...rest}
     >
       <BranchPickerPrimitive.Previous
-        render={<TooltipIconButton tooltip="Previous" />}
+        render={<TooltipIconButton tooltip={t("Trước", "Previous")} />}
       >
         <ChevronLeftIcon />
       </BranchPickerPrimitive.Previous>
       <span className="font-medium">
         <BranchPickerPrimitive.Number /> / <BranchPickerPrimitive.Count />
       </span>
-      <BranchPickerPrimitive.Next render={<TooltipIconButton tooltip="Next" />}>
+      <BranchPickerPrimitive.Next
+        render={<TooltipIconButton tooltip={t("Sau", "Next")} />}
+      >
         <ChevronRightIcon />
       </BranchPickerPrimitive.Next>
     </BranchPickerPrimitive.Root>

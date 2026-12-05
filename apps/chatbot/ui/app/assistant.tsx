@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/components/language-provider";
 import { useEffect, useState } from "react";
 import { PanelRight } from "lucide-react";
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
@@ -17,6 +18,7 @@ import { ResizableDetailPanel } from "@/components/resizable-detail-panel";
 import type { GraphSelection } from "@/lib/query-graph";
 
 export const Assistant = () => {
+  const { t } = useLanguage();
   const [panel, setPanel] = useState<"graph" | null>(null);
   const [selectedGraph, setSelectedGraph] = useState<GraphSelection | null>(
     null,
@@ -45,7 +47,7 @@ export const Assistant = () => {
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Hiện đồ thị truy vấn"
+                    aria-label={t("Hiện đồ thị truy vấn", "Show query graph")}
                     aria-expanded={panel === "graph"}
                     aria-controls="detail-panel"
                     onClick={() => {
@@ -74,7 +76,9 @@ export const Assistant = () => {
                 </div>
               </div>
               {panel && (
-                <ResizableDetailPanel label="Chi tiết đồ thị">
+                <ResizableDetailPanel
+                  label={t("Chi tiết đồ thị", "Graph details")}
+                >
                   <GraphPanel
                     selectedGraph={selectedGraph}
                     onClose={() => setPanel(null)}

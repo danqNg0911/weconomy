@@ -11,12 +11,12 @@ from fastapi.testclient import TestClient
 @pytest.fixture(autouse=True)
 def isolate_provider_transport(monkeypatch):
     # These tests exercise the provider transport, not guard/retrieval models.
-    async def prepare(settings, question, history):
+    async def prepare(settings, question, history, language="vi"):
         return (
             None,
             {
                 "graph": {"nodes": [], "edges": [], "evidence": []},
-                "metadata": {"retrieval_type": "llm", "model": settings.openai_model},
+                "metadata": {"retrieval_type": "llm", "model": settings.openai_model, "reply_language": language},
             },
             settings.llm_system_prompt,
         )
@@ -70,7 +70,7 @@ def test_llm_stream_persists_real_answer_shape(tmp_path, monkeypatch, mode):
         assert "event: done" in response.text
         rows = client.get(f"/api/threads/{identifier}/messages").json()
         assert rows[-1]["content"] == "Xin chào" and rows[-1]["status"] == "completed"
-        assert rows[-1]["details"]["metadata"] == {"retrieval_type": "llm", "model": "configured-model"}
+        assert rows[-1]["details"]["metadata"] == {"retrieval_type": "llm", "model": "configured-model", "reply_language": "en"}
         assert rows[-1]["details"]["graph"] == {"nodes": [], "edges": [], "evidence": []}
         # Completed replay reads DB, without another provider call.
         client.post(f"/api/threads/{identifier}/messages", json={"id": "user", "content": "Hello"})

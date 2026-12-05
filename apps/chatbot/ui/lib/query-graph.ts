@@ -120,6 +120,7 @@ export function resolveCitation(
   graph: QueryGraph | null,
   metadata: unknown,
   href: string,
+  sourceLabel = "Nguồn",
 ) {
   if (!graph) return undefined;
   const index = /^\/evidence\/([1-9]\d*)$/.exec(href);
@@ -127,7 +128,7 @@ export function resolveCitation(
     const ids = record(metadata) ? metadata.citation_ids : undefined;
     const id = Array.isArray(ids) ? ids[Number(index[1]) - 1] : undefined;
     const item = graph.evidence.find((evidence) => evidence.id === id);
-    return item && { item, label: `Nguồn ${index[1]}` };
+    return item && { item, label: `${sourceLabel} ${index[1]}` };
   }
   const url = evidenceUrl(href);
   const item = url
