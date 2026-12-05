@@ -3,7 +3,7 @@
 import { useLanguage } from "@/components/language-provider";
 import { useEffect, useState } from "react";
 import { PanelRight } from "lucide-react";
-import { AssistantRuntimeProvider } from "@assistant-ui/react";
+import { AssistantRuntimeProvider, useAuiState } from "@assistant-ui/react";
 import { useBackendRuntime } from "@/hooks/use-backend-runtime";
 import { Thread } from "@/components/thread.aui";
 import {
@@ -16,6 +16,21 @@ import { Button } from "@/components/ui/button";
 import { GraphPanel } from "@/components/graph-panel";
 import { ResizableDetailPanel } from "@/components/resizable-detail-panel";
 import type { GraphSelection } from "@/lib/query-graph";
+
+const HeaderTitle = () => {
+  const title = useAuiState((s) => {
+    const active = s.threads.threadItems.find(
+      (item) => item.id === s.threads.mainThreadId,
+    );
+    return active?.title?.trim();
+  });
+
+  return (
+    <span className="min-w-0 flex-1 truncate text-lg font-semibold">
+      {title || "Weconomy"}
+    </span>
+  );
+};
 
 export const Assistant = () => {
   const { t } = useLanguage();
@@ -43,7 +58,7 @@ export const Assistant = () => {
               <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <header className="flex h-14 shrink-0 items-center gap-3 px-4">
                   <SidebarTrigger />
-                  <span className="flex-1 text-lg font-semibold">Weconomy</span>
+                  <HeaderTitle />
                   <Button
                     variant="ghost"
                     size="icon"
