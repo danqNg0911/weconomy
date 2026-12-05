@@ -1,18 +1,17 @@
-# Tài liệu sử dụng và phát triển
+# Usage and Development Documentation
 
-Người mới nên đọc theo thứ tự:
+Recommended reading order for newcomers:
 
-1. [Trạng thái hiện tại và bàn giao](STATUS.md): đã chạy gì, bằng chứng, giới hạn và những việc chưa làm.
-2. [README dự án](../README.md): phạm vi đề tài, trạng thái collection mới nhất, cài đặt và quickstart dataset có thể tiếp tục.
-3. [Thu thập dataset](collection.md): catalog tăng dần, resume, budget ứng viên và JSONL export.
-4. [Toàn văn](FULLTEXT.md): `body_checked`, cách ly bài và giới hạn phạm vi HTML.
-5. [Schema](SCHEMA.md): bronze/silver/gold, ID, provenance, event và graph.
-6. [Gán nhãn](ANNOTATION.md): quy ước nhãn, đánh giá và cách diễn giải P/R/F1.
-7. [Kiến trúc](ARCHITECTURE.md): luồng xử lý, ranh giới module và đường mở rộng.
-8. [Roadmap](ROADMAP.md): checklist nghiệm thu và công việc các giai đoạn.
-9. [Hugging Face](HUGGINGFACE.md): kết nối, chia sẻ private qua Organization, upload/download corpus theo commit.
-10. [Các lệnh CLI bổ sung](commands.md): immutable run, fixture offline, replay, gán nhãn, Neo4j và Docker.
+1. [Current Status and Handover](STATUS.md): what has been run, evidence, limitations, and remaining work.
+2. [Collection Pipeline](pipeline.md): setup, crawling, resuming datasets, and reading prior run results.
+3. [Dataset Collection](collection.md): incremental catalog, resume, candidate budgets, and JSONL exports.
+4. [Full Text](FULLTEXT.md): `body_checked`, article isolation, and HTML scope limits.
+5. [Schema](SCHEMA.md): bronze/silver/gold layers, IDs, provenance, events, and graph structure.
+6. [Annotation](ANNOTATION.md): labeling conventions, evaluation, and interpreting P/R/F1.
+7. [Architecture](ARCHITECTURE.md): data flow, module boundaries, and extension points.
+8. [Roadmap](ROADMAP.md): acceptance checklist and phased deliverables.
+9. [Hugging Face](HUGGINGFACE.md): authentication, private organization sharing, and commit-tracked corpus upload/download.
+10. [Additional CLI Commands](commands.md): immutable runs, offline fixtures, replay, annotation, Neo4j, and Docker.
 
-[gds.cypher](gds.cypher) là template chưa nghiệm thu, không phải bằng chứng GDS đã chạy.
-Số liệu trong báo cáo pilot là lịch sử của từng lần chạy; đọc STATUS và manifest corpus tương ứng
-trước khi dùng số liệu mới. Corpus local trong `data/` không đi kèm khi clone Git.
+[gds.cypher](gds.cypher) is an unverified template, not evidence of an executed GDS run.
+Pilot report metrics are historical per-run snapshots; read `STATUS.md` and the corresponding corpus manifest before using new numbers. Local corpora in `data/` are not included when cloning Git.

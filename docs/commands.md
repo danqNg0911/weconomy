@@ -1,10 +1,10 @@
-# Lệnh CLI bổ sung
+# Additional CLI Commands
 
-Trang [README dự án](../README.md) tập trung quickstart cho collection có thể tiếp tục. Trang này giữ các ví dụ cho immutable run, kiểm định, Neo4j và Docker.
+The [Pipeline Guide](pipeline.md) covers starting and resuming dataset collection. This page collects examples for immutable runs, verification, Neo4j, and Docker.
 
-## Chạy fixture offline
+## Running Offline Fixtures
 
-Fixture trong `samples/excerpts/` là trích đoạn có ghi nhận giấy phép, dùng chẩn đoán extraction/NLP; không đại diện tin tức hiện hành hay corpus đã thu thập.
+Fixtures in `samples/excerpts/` are licensed excerpts for extraction/NLP diagnostics; they do not represent current news or collected corpora.
 
 ```powershell
 uv sync --locked --extra dev
@@ -14,11 +14,11 @@ uv run --no-sync weconomy validate $run
 uv run --no-sync weconomy analytics $run --output reports/analytics-offline.json
 ```
 
-Các lệnh ghi output từ chối ghi đè. Đổi tên file output nếu đã tồn tại. Lệnh `analytics` tính thống kê trên run; kết quả này không đo độ chính xác của NER/RE.
+Output-writing commands refuse to overwrite existing files; rename the output path if needed. `analytics` computes run statistics and does not measure NER/RE precision.
 
-## Crawl và rà soát output
+## Crawling and Reviewing Output
 
-Discovery hiện tại dùng Katana. Chạy lệnh crawl trong [hướng dẫn collection](collection.md), lấy một run từ `targets[].run_ids` trong JSON kết quả rồi kiểm tra/xuất bảng:
+Discovery uses Katana. Run the crawl command in the [collection guide](collection.md), pick a run from `targets[].run_ids` in the JSON output, then validate and export tables:
 
 ```powershell
 uv run --no-sync weconomy crawl --config config/collection.yaml
@@ -29,28 +29,28 @@ uv run --no-sync weconomy export $run --table entities --output "$run/entities-r
 uv run --no-sync weconomy export $run --table relations --output "$run/relations-review.jsonl"
 ```
 
-Quan hệ là ứng viên chưa duyệt; đọc evidence cùng document/source provenance trước khi dùng.
+Relations are unreviewed candidates; inspect evidence alongside document/source provenance before use.
 
-## Chạy lại NLP không tải lại bài
+## Re-running NLP Without Re-fetching Articles
 
-`run --from-run` đọc HTML đã lưu trong bronze và tạo một run mới. Run nguồn không bị sửa.
+`run --from-run` reads saved HTML from bronze and creates a new run without modifying the source run.
 
 ```powershell
 uv run --no-sync weconomy run --from-run $run --ner models
 ```
 
-Với catalog nhiều batch, `collect-dataset --from-run` phát lại thân bài offline theo lô, kiểm tra policy host hiện tại và lưu vào catalog mới/resume được. Có thể lặp cờ theo thứ tự ưu tiên; xem [hướng dẫn crawl/replay](collection.md). Ví dụ ngắn:
+For multi-batch catalogs, `collect-dataset --from-run` replays full-text articles offline in batches, checks current host policies, and saves into a new/resumable catalog. Repeat `--from-run` in priority order; see [crawl/replay guide](collection.md). Example:
 
 ```powershell
 uv run --no-sync weconomy collect-dataset `
     --from-run $run --articles 200 --max-candidates 396 --batch-size 20
 ```
 
-`collect-dataset` nhận run được lưu bằng `--from-run` để replay offline vào catalog; nó không còn lệnh discover/fetch riêng. `merge-runs` vẫn dùng để gộp các immutable runs đã có, không thực hiện discovery.
+`collect-dataset` accepts saved runs via `--from-run` for offline replay into a catalog; it no longer performs standalone discover/fetch. `merge-runs` merges existing immutable runs without discovery.
 
-## Chạy một chu trình graph
+## Running a Graph Cycle
 
-Lần đầu, lệnh tái sử dụng catalog và kết quả đã commit từ dataset nguồn, không phân tích lại bài cũ. Khi thiếu chỉ tiêu normalize, mỗi vòng tìm URL mới rồi tải và phân tích một lượt. Xem [quy trình kiểm định domain](DOMAIN_VERIFICATION.md) để đọc tiêu chí, audit và các tầng lưu trữ.
+On the first pass, `graph-cycle` reuses the catalog and committed results from the source dataset without re-analyzing old articles. When normalized targets are unmet, each round discovers new URLs, fetches, and analyzes in a single pass. See [Domain Verification](DOMAIN_VERIFICATION.md) for criteria, audits, and storage layers.
 
 ```powershell
 uv run --no-sync weconomy graph-cycle `
@@ -61,23 +61,23 @@ uv run --no-sync weconomy graph-cycle `
   --max-candidates 1000 --max-rounds 3 --batch-size 20
 ```
 
-Mặc định nguồn cũ là `data/datasets/international-business-gliner-v2`. Export phân tích nằm trong `data/analysis/exports`, mạng kiểm định trong `data/normalized`, còn `layers.json` của dataset liên kết các tầng và phiên bản. Nếu chưa đủ chỉ tiêu, lệnh trả mã thoát `2`. Mặc định không import Neo4j; việc xuất bản cần thao tác riêng sau khi duyệt chất lượng. Chạy lại cùng lệnh để bổ sung tiếp trong ngân sách mới, không NLP lại URL/thân bài cũ.
+The default legacy source is `data/datasets/international-business-gliner-v2`. Analysis exports go to `data/analysis/exports`, verified networks to `data/normalized`, and dataset `layers.json` links layers and versions. If targets remain unmet, it exits with code `2`. It does not import into Neo4j by default; publishing is a separate step after quality review. Re-running the same command continues within a new budget without re-running NLP on existing URLs/articles.
 
-## Gán nhãn và đánh giá
+## Annotation and Evaluation
 
-Sinh task câu đầy đủ để người gán nhãn hoàn thành trước khi đánh giá. Không đánh dấu complete nếu chưa rà soát câu và quan hệ.
+Generate full-sentence tasks for annotators before evaluation. Do not mark complete without reviewing both sentences and relations.
 
 ```powershell
 uv run --no-sync weconomy label-tasks $run --limit 200 --output reports/labels-to-review.json
-# Sau khi hoàn thành nhãn theo docs/ANNOTATION.md:
+# After completing labels per docs/ANNOTATION.md:
 uv run --no-sync weconomy evaluate $run --labels reports/labels-to-review.json --output reports/evaluation.json
 ```
 
-Đánh giá yêu cầu nhãn hoàn chỉnh. Precision/recall/F1 chỉ có ý nghĩa khi tập nhãn độc lập và cách chia dữ liệu phù hợp; số câu đã gán nhãn chưa phải bằng chứng đạt ngưỡng precision.
+Evaluation requires complete labels. Precision/recall/F1 are only meaningful on an independent, properly split label set; the count of labeled sentences alone does not prove precision thresholds.
 
-## Tạo export chỉ gồm node thuộc domain
+## Filtering Exports to Domain Nodes
 
-`filter-domain` đọc export JSONL đầy đủ; GOV được nhận theo entity type. ORG có alias curate hoặc cue subtype được nhận ngay; ORG phổ thông cần tên viết hoa, không thuộc alias chung/địa danh, và xuất hiện ở ít nhất hai bài khác nhau. PERSON vẫn cần cue subtype. Bản v14 chuẩn hóa ID claim theo tài liệu/câu và khử claim trùng trước khi lọc domain. Đây vẫn là heuristic và không kiểm định riêng tính đúng của predicate quan hệ. Lệnh tạo thư mục mới, không sửa export nguồn; kiểm tra `domain_types` và `domain_evidence` trước khi nhập graph.
+`filter-domain` reads a full JSONL export: `GOV` is accepted by entity type; `ORG` with curated aliases or subtype cues is accepted immediately, while generic `ORG` names require capitalization, exclusion from common/place aliases, and presence in at least two distinct articles; `PERSON` requires subtype cues. Version v14 normalizes claim IDs by document/sentence and deduplicates claims before domain filtering. This remains heuristic and does not independently verify relation predicates. The command writes to a new directory without altering the source export; inspect `domain_types` and `domain_evidence` before importing into the graph.
 
 ```powershell
 $source = 'data/exports/international-business-gliner-v2-full-20261107T042155-6b3c94'
@@ -85,9 +85,9 @@ $domain = 'data/exports/international-business-gliner-v2-domain-v8-recheck'
 uv run --no-sync weconomy filter-domain $source --output $domain
 ```
 
-## Neo4j local
+## Local Neo4j
 
-Cần Docker. Nếu chưa có `.env`, sao chép `.env.example` thành `.env`, đặt password và giữ tệp này ngoài Git. Khởi động Neo4j local, ép URI/database về local (vì `.env` có thể đang trỏ Aura), rồi nhập export:
+Requires Docker. If `.env` does not exist, copy `.env.example` to `.env`, set a password, and keep it out of Git. Start local Neo4j, override URI/database to local (in case `.env` points to Aura), and import an export:
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
@@ -102,11 +102,11 @@ $env:NEO4J_DATABASE = 'neo4j'
 uv run --no-sync weconomy import-neo4j $export
 ```
 
-Neo4j Browser chỉ bind vào localhost tại `http://localhost:7474`; cổng Bolt là `7687`. Các volume Docker giữ dữ liệu. `docker compose down` dừng dịch vụ; thêm `-v` sẽ xóa cả volume graph.
+Neo4j Browser binds to localhost at `http://localhost:7474`; Bolt runs on `7687`. Docker volumes persist data. `docker compose down` stops services; adding `-v` removes graph volumes.
 
-Neo4j chỉ nhận node Entity và cạnh quan hệ. Mỗi bộ ba chuẩn hóa có một cạnh trong collection; predicate đối xứng có endpoint theo thứ tự chuẩn. Cạnh giữ `relation_id`, `collection_id`, danh sách event và document IDs, trigger, rule ID, trạng thái cùng `event_details_json`; không lưu câu evidence hay toàn văn. Import không xóa dữ liệu cũ.
+Neo4j receives only `Entity` nodes and relationship edges. Each normalized triple has one edge per collection; symmetric predicates order endpoints canonically. Edges store `relation_id`, `collection_id`, event/document ID lists, triggers, rule IDs, status, and `event_details_json` (without full evidence sentences or article bodies). Imports do not delete existing data.
 
-Để nhập cùng export lên AuraDB, nạp cấu hình từ `.env` vào tiến trình PowerShell rồi chạy importer. Đoạn lệnh không in giá trị môi trường:
+To import the same export into AuraDB, load settings from `.env` into PowerShell and run the importer (without printing secrets):
 
 ```powershell
 $neo4jSettings = @{}
@@ -123,9 +123,9 @@ uv run --no-sync weconomy import-neo4j $export
 Remove-Item Env:NEO4J_URI,Env:NEO4J_USERNAME,Env:NEO4J_PASSWORD,Env:NEO4J_DATABASE
 ```
 
-`NEO4J_DATABASE` mặc định là `neo4j`; `NEO4J_USERNAME` chấp nhận bí danh cũ `NEO4J_USER`. Import idempotent theo `entity_id` và `event_id`; `collection_ids` trên entity/cạnh ghi nhận các export đã nhập. Importer không xóa graph cũ.
+`NEO4J_DATABASE` defaults to `neo4j`; `NEO4J_USERNAME` accepts the legacy `NEO4J_USER` alias. Imports are idempotent by `entity_id` and `event_id`; `collection_ids` on entities/edges track imported exports without deleting older graphs.
 
-Truy vấn cạnh và tìm tài liệu nguồn trong Hugging Face:
+Query edges and locate source documents in Hugging Face:
 
 ```cypher
 MATCH (a:Entity)-[r]->(b:Entity)
@@ -134,11 +134,11 @@ RETURN a.name, type(r), b.name, r.relation_id, r.event_count, r.claim_count,
 LIMIT 25;
 ```
 
-Cạnh trong Neo4j biểu diễn ứng viên máy; `reported` không có nghĩa đã fact-check. Dùng `r.document_ids` để tìm bản ghi nguồn trong kho Hugging Face. Xem thêm [schema](SCHEMA.md).
+Edges in Neo4j represent machine-extracted candidates; `reported` does not mean fact-checked. Use `r.document_ids` to locate source records in Hugging Face. See [SCHEMA.md](SCHEMA.md) for details.
 
-## Docker offline
+## Offline Docker
 
-Image core chứa backend gazetteer, không bao gồm GLiNER/model weights. Ví dụ chạy fixture offline, mount thư mục `data/` để giữ run trên host:
+The core image bundles the gazetteer backend without GLiNER/model weights. To run offline fixtures while mounting `data/` to persist runs on the host:
 
 ```powershell
 docker build -t weconomy:corpus-v3 .
@@ -147,4 +147,4 @@ docker run --rm --network none --mount "type=bind,source=$dataPath,target=/app/d
   weconomy run --manifest samples/excerpts/manifest.json --allow-excerpts
 ```
 
-`--network none` phù hợp với fixture local. Với nguồn Internet, dùng CLI ngoài container và tuân thủ policy hiện hành. Các lệnh Hugging Face private được ghi riêng trong [HUGGINGFACE.md](HUGGINGFACE.md).
+`--network none` is suitable for local fixtures. For internet sources, run the CLI outside the container and follow active source policies. Private Hugging Face commands are documented in [HUGGINGFACE.md](HUGGINGFACE.md).

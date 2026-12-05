@@ -1,26 +1,26 @@
 # Weconomy Chatbot
 
-Ứng dụng chat web về **kinh tế và đầu tư quốc tế**, sử dụng GraphRAG để truy xuất dữ liệu Neo4j/AuraDB và suy luận qua nhiều hop. Giao diện xây trên assistant-ui ChatGPT; FastAPI xử lý guard, LLM, truy vấn đồ thị và lưu hội thoại.
+A web chat application for **international economics and investment**, using GraphRAG to query Neo4j/AuraDB and reason across multiple hops. The frontend is built on customized assistant-ui ChatGPT components; FastAPI handles safety/domain guards, LLM streaming, graph queries, and conversation persistence.
 
-## 1. Cài đặt và chạy
+## 1. Setup and Running
 
-### Provider và model hiện tại
+### Current Providers and Models
 
-Backend dùng chung một model cho các bước kiểm tra, lập plan và tổng hợp. Chọn model qua `.env`. `LLM_PROVIDER=openai` dùng giao thức tương thích OpenAI, có thể kết nối OpenRouter hoặc 9router.
+The backend shares a single model across guard checks, planning, and answer synthesis. Select the model via `.env`. `LLM_PROVIDER=openai` uses OpenAI-compatible endpoints and can connect to OpenRouter or 9router.
 
-Code cũng hỗ trợ Cloudflare trực tiếp qua `LLM_PROVIDER=cloudflare` và các biến `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_MODEL`. Chế độ này tự đặt URL `/ai/v1`, model, key và giao thức Chat Completions từ cấu hình Cloudflare, bỏ qua lựa chọn provider tương thích OpenAI cũ. Khởi động lại backend sau khi đổi cấu hình.
+Direct Cloudflare Workers AI is also supported via `LLM_PROVIDER=cloudflare` with `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and `CLOUDFLARE_MODEL`. This mode automatically configures the `/ai/v1` base URL, model, token, and Chat Completions protocol from Cloudflare settings, overriding the OpenAI-compatible provider fields. Restart the backend after changing configuration.
 
-### Yêu cầu
+### Prerequisites
 
-- Python 3.11 trở lên.
-- Node.js 22 trở lên và npm.
-- Neo4j/AuraDB đã có dữ liệu nghiệp vụ với node `Entity`, thuộc tính `name`, `entity_type` và các quan hệ giữa thực thể.
-- LLM có API tương thích OpenAI, ví dụ 9router.
-- Supabase PostgreSQL để lưu hội thoại; có thể dùng SQLite khi phát triển cục bộ.
+- Python 3.11 or newer.
+- Node.js 22 or newer and npm.
+- Neo4j/AuraDB populated with `Entity` nodes (`name`, `entity_type`) and relationships between entities.
+- An OpenAI-compatible LLM API (e.g. OpenRouter or 9router) or Cloudflare Workers AI.
+- Supabase PostgreSQL for conversation persistence; SQLite can be used for local development.
 
-Các lệnh PowerShell dưới đây bắt đầu từ **thư mục gốc repository**, nơi chứa `apps/chatbot/`.
+The PowerShell commands below run from the **repository root**, which contains `apps/chatbot/`.
 
-### Cài backend
+### Backend Setup
 
 ```powershell
 if (!(Test-Path .venv)) { python -m venv .venv }
@@ -30,7 +30,7 @@ if (!(Test-Path apps/chatbot/be/.env)) {
 }
 ```
 
-Điền cấu hình vào [be/.env](be/.env), tham khảo [be/.env.example](be/.env.example):
+Fill in `be/.env` using [be/.env.example](be/.env.example) as a reference:
 
 ```env
 CHAT_MODE=llm
@@ -51,47 +51,47 @@ DATABASE_URL=
 CREATE_TABLES=false
 ```
 
-- `OPENAI_API_MODE=responses` dùng endpoint `/responses`; đặt `chat` nếu provider/model dùng `/chat/completions`.
-- `OPENAI_BASE_URL` là URL gốc API, thường kết thúc bằng `/v1`, không bao gồm endpoint phía trên.
-- `OPENAI_REASONING_EFFORT`, `OPENAI_REASONING_SUMMARY` là tùy chọn phụ thuộc model; summary chỉ gửi với Responses. `LLM_SYSTEM_PROMPT` cho phép điều chỉnh chỉ dẫn trả lời.
-- Backend đọc cấu hình theo thứ tự ưu tiên tăng dần: `.env` tại gốc repository → `apps/chatbot/be/.env` → biến môi trường của tiến trình. Neo4j đã cấu hình ở `.env` gốc thì không cần chép lại. `NEO4J_USER` được hỗ trợ khi không có `NEO4J_USERNAME`.
-- Backend không đọc `.env.local` của UI. Khởi động lại backend sau khi đổi cấu hình.
+- `OPENAI_API_MODE=responses` uses `/responses`; set `chat` if your provider/model uses `/chat/completions`.
+- `OPENAI_BASE_URL` is the API base URL, typically ending in `/v1`, without the endpoint suffix above.
+- `OPENAI_REASONING_EFFORT` and `OPENAI_REASONING_SUMMARY` are model-dependent options; summary is only sent with the Responses API. `LLM_SYSTEM_PROMPT` lets you customize the answer instructions.
+- Configuration precedence (lowest to highest): root `.env` -> `apps/chatbot/be/.env` -> process environment variables. If Neo4j is already configured in the root `.env`, you do not need to duplicate it. `NEO4J_USER` is accepted as a fallback when `NEO4J_USERNAME` is unset.
+- The backend does not read `ui/.env.local`. Restart the backend after changing configuration.
 
-Nếu để trống `DATABASE_URL`, backend tự tạo SQLite ở `apps/chatbot/be/.data/chat.db`. Thư mục này được bỏ qua bởi Git.
+If `DATABASE_URL` is left empty, the backend creates a local SQLite database at `apps/chatbot/be/.data/chat.db` (Git-ignored).
 
-**Dùng Supabase:** đặt kết nối PostgreSQL trong backend `.env`:
+**Using Supabase:** set the PostgreSQL connection string in backend `.env`:
 
 ```env
 DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/postgres?sslmode=require
 CREATE_TABLES=false
 ```
 
-Lấy host/port/user/database từ mục Connect của Supabase, dùng direct connection hoặc session pooler phù hợp kết nối mạng. URL-encode ký tự đặc biệt trong mật khẩu. Backend cũng chấp nhận tiền tố `postgresql://` và `postgres://`. Dữ liệu SQLite cũ không tự chuyển sang PostgreSQL.
+Get the host, port, user, and database from Supabase's Connect panel, using a direct connection or session pooler suitable for your network. URL-encode special characters in the password. Both `postgresql://` and `postgres://` prefixes are accepted. Existing SQLite data is not migrated automatically to PostgreSQL.
 
-Nếu database mới chưa có bảng chat, đặt `CREATE_TABLES=true` trước lần khởi động đầu tiên để SQLAlchemy tạo các bảng từ [be/app/models.py](be/app/models.py). Sau khi tạo xong, đổi lại `CREATE_TABLES=false` và khởi động lại. Cơ chế này chỉ tạo bảng còn thiếu, không thay thế migration cho bảng đã tồn tại.
+If a new database does not have the chat tables yet, set `CREATE_TABLES=true` before the first startup so SQLAlchemy creates tables from [be/app/models.py](be/app/models.py). Once created, set `CREATE_TABLES=false` and restart. This only creates missing tables and does not replace migrations for existing tables.
 
-Backend kết nối trực tiếp database; FE không cần Supabase URL/key để sử dụng luồng hiện tại. Database này chỉ chứa hội thoại, không chứa đồ thị nghiệp vụ. Nếu sử dụng Supabase Data API, cấu hình quyền truy cập/RLS riêng; `CREATE_TABLES` không tự thiết lập các policy đó.
+The backend connects directly to the database; the frontend does not need Supabase URL/keys for the current flow. This database only stores conversations, not the business knowledge graph. If you use Supabase Data API, configure access/RLS policies separately; `CREATE_TABLES` does not set them up.
 
-Chạy backend:
+Start the backend:
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir apps/chatbot/be --host 127.0.0.1 --port 8000 --reload
 ```
 
-- Kiểm tra trạng thái: http://127.0.0.1:8000/health
+- Health check: http://127.0.0.1:8000/health
 - Swagger API: http://127.0.0.1:8000/docs
 
-Để thử UI/lưu trữ mà không gọi LLM hoặc Neo4j, đặt `CHAT_MODE=mock`. Chế độ này trả dữ liệu minh họa có nhãn mock và bỏ qua pipeline guard/GraphRAG thực.
+To test the UI and persistence without calling an LLM or Neo4j, set `CHAT_MODE=mock`. This returns mock-labeled sample data and bypasses the guard/GraphRAG pipeline.
 
-### Nguồn evidence trên Hugging Face
+### Evidence Source on Hugging Face
 
-AuraDB lưu `claim_ids`/`document_ids` trong sự kiện của cạnh, không chứa toàn bộ đoạn trích và bài báo. Export tương ứng với collection hiện tại nằm trong bucket đã cấu hình ở [HUGGINGFACE.md](../../docs/HUGGINGFACE.md):
+AuraDB stores `claim_ids`/`document_ids` on edge events rather than full excerpts and article bodies. The example below targets the v15 graph export. If you imported another version, replace the path with the matching export. The v15 bucket layout is documented in [HUGGINGFACE.md](../../docs/HUGGINGFACE.md):
 
 ```text
 hf://buckets/weconomy235/weconomy/exports/v15-manual-global-business-only-20261112
 ```
 
-Sau khi CLI `hf` đã đăng nhập tài khoản có quyền đọc bucket, tải hai file nguồn và dựng chỉ mục (từ gốc repository):
+Once the `hf` CLI is logged into an account with bucket read access, download both source files and build the index (from the repository root):
 
 ```powershell
 hf buckets cp hf://buckets/weconomy235/weconomy/exports/v15-manual-global-business-only-20261112/claims.jsonl apps/chatbot/be/.data/evidence-source/claims.jsonl
@@ -100,13 +100,13 @@ $env:PYTHONPATH="apps/chatbot/be"
 .\.venv\Scripts\python.exe -m app.evidence --source apps/chatbot/be/.data/evidence-source
 ```
 
-Export này có 5.362 claim và 923 bài báo. Mặc định chỉ mục nằm ở `apps/chatbot/be/.data/evidence.sqlite3`, có thể đổi bằng `EVIDENCE_INDEX_PATH`. Đây là cache nguồn riêng, không thay database hội thoại Supabase. Thư mục `.data` được Git-ignore. Không cần gọi Hugging Face cho mỗi tin nhắn.
+This export contains 5,362 claims and 923 articles. By default, the index is written to `apps/chatbot/be/.data/evidence.sqlite3` (configurable via `EVIDENCE_INDEX_PATH`). This is a local evidence cache and does not replace the Supabase conversation database. The `.data` directory is Git-ignored, and Hugging Face is not called per message.
 
-CLI cũng nhận thư mục chứa `gold/relations.parquet` và `silver/articles.parquet`; trường hợp đó cần cài thêm `pyarrow`. Khi thay collection AuraDB, hãy dựng lại chỉ mục từ đúng export tương ứng. Thiếu nguồn thì trả trạng thái thiếu evidence, không bịa đoạn trích. Snapshot cũ đã lưu evidence rỗng không tự được cập nhật; hỏi câu mới hoặc mở ví dụ AuraDB để kiểm tra dữ liệu mới.
+The CLI also accepts a directory containing `gold/relations.parquet` and `silver/articles.parquet` (requires `pyarrow`). Whenever you switch the AuraDB collection, rebuild the index from the matching export. If sources are missing, the backend reports missing evidence instead of fabricating excerpts. Previously saved snapshots with empty evidence are not updated retroactively; ask a new question or open the AuraDB example to inspect the updated data.
 
-### Cài và chạy frontend
+### Frontend Setup and Running
 
-Mở terminal thứ hai từ gốc repository:
+Open a second terminal from the repository root:
 
 ```powershell
 cd apps/chatbot/ui
@@ -115,165 +115,173 @@ if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm run dev
 ```
 
-[ui/.env.local](ui/.env.local) chỉ cần:
+`ui/.env.local` only needs:
 
 ```env
 CHAT_BACKEND_URL=http://127.0.0.1:8000
 ```
 
-Mở http://localhost:3000. Trình duyệt gọi `/api/backend/...`; Next.js chuyển tiếp request và stream sang FastAPI. Không có mã gọi LLM hay truy vấn database trực tiếp trong FE. Đổi `CHAT_BACKEND_URL` thì khởi động lại Next.js.
+Open http://localhost:3000. The browser calls `/api/backend/...`, and Next.js proxies requests and SSE streams to FastAPI. There is no direct LLM or database code in the frontend. Restart Next.js if you change `CHAT_BACKEND_URL`.
 
-Chạy frontend bằng bản build, từ `apps/chatbot/ui`:
+To run a production build from `apps/chatbot/ui`:
 
 ```powershell
 npm run build
 npm run start
 ```
 
-Backend vẫn cần chạy riêng. Cấu hình `CORS_ORIGINS` ở BE được dùng nếu client gọi FastAPI trực tiếp; UI hiện tại sử dụng proxy cùng origin.
+The backend still needs to run separately. `CORS_ORIGINS` on the backend applies if a client calls FastAPI directly; the current UI uses the same-origin proxy.
 
-## 2. Kiến trúc và cách xây dựng
+## 2. Architecture
 
 ```mermaid
 flowchart LR
     UI[Next.js + assistant-ui] --> Proxy[Next.js API proxy]
     Proxy --> API[FastAPI routes]
-    API --> Safety[Quy tắc và LLM kiểm tra an toàn]
-    Safety -->|Qua| Domain[LLM: domain JSON]
-    Domain -->|Qua| Plan[LLM: plan JSON]
-    Plan --> Validate[Kiểm tra plan và chuẩn hóa Anh–Việt]
-    Validate --> Graph[Neo4j: liên kết thực thể và BFS multi-hop]
-    Graph --> Evidence[Tra claim và bài báo trong SQLite evidence]
-    Evidence --> LLM[LLM tổng hợp facts và sources]
-    Safety -->|Chặn| Reply[Phản hồi trực tiếp]
-    Domain -->|Chặn| Reply
-    Graph -->|Không có cạnh phù hợp| Reply
+    API --> Safety[Rules and LLM safety guard]
+    Safety -->|Pass| Domain[LLM: domain JSON]
+    Domain -->|Pass| Plan[LLM: plan JSON]
+    Plan --> Validate[Validate plan & normalize EN-VI]
+    Validate --> Graph[Neo4j: entity linking & multi-hop BFS]
+    Graph --> Evidence[Lookup claims & articles in SQLite evidence]
+    Evidence --> LLM[LLM synthesizes facts & sources]
+    Safety -->|Block| Reply[Direct reply]
+    Domain -->|Block| Reply
+    Graph -->|No matching edges| Reply
     LLM --> Store[(PostgreSQL / SQLite)]
     Reply --> Store
-    Store -->|SSE / lịch sử và graph| UI
+    Store -->|SSE / history & graph| UI
 ```
 
-Frontend giữ bố cục và thành phần assistant-ui đã tùy chỉnh, dùng runtime adapter để gọi FastAPI. Backend dùng Pydantic xác thực dữ liệu, SQLAlchemy quản lý hội thoại, Neo4j Python driver đọc đồ thị và httpx nhận stream LLM. Không thêm framework agent; luồng xử lý được viết trực tiếp để dễ đọc và điều chỉnh.
+The frontend keeps a customized assistant-ui layout and components, using a runtime adapter to talk to FastAPI. The backend uses Pydantic for validation, SQLAlchemy for conversation storage, the Neo4j Python driver for graph queries, and `httpx` for LLM streaming. No agent framework is used; the pipeline is written directly for clarity and control.
 
-### Pipeline một câu hỏi
+### Single-Question Pipeline
 
-1. Backend lưu câu hỏi và tạo câu trả lời ở trạng thái `pending` trước khi xử lý. Nếu request là gửi lại câu đã hoàn tất, đọc lại kết quả đã lưu thay vì chạy pipeline lần nữa.
-2. **Safety guard:** kiểm tra một số cụm yêu cầu nguy hiểm rồi dùng LLM phân loại an toàn theo ngữ cảnh.
-3. **Domain guard:** một lần phân loại riêng giới hạn nội dung vào kinh tế và đầu tư quốc tế; xét các câu hỏi gần đây để hiểu câu nối tiếp. Bị một trong hai guard chặn thì lưu phản hồi từ chối, trả graph rỗng và không lập plan, truy vấn Neo4j hay gọi LLM sinh câu trả lời. JSON phân loại không hợp lệ/lỗi provider trở thành lỗi có thể thử lại, không tự cho qua guard.
-4. **Lập plan:** LLM trả JSON gồm `entities`, `terms`, `relations` và có thể thêm `entity_variants`. Backend xác thực JSON và truyền tham số cho câu Cypher cố định.
-5. **Chuẩn hóa:** chuẩn hóa dấu, chữ hoa/thường và khoảng trắng. Backend áp dụng alias Anh–Việt và biến thể tương đương do planner cung cấp. Ví dụ `Mỹ` ↔ `United States`, `Nhật Bản` ↔ `Japan`. Ưu tiên khớp tên chính xác.
-6. **Truy xuất multi-hop:** liên kết tên với node `Entity`, rồi duyệt breadth-first từ nhiều seed. Frontier của hop tiếp theo chỉ lấy từ láng giềng thực tế của hop trước. Ưu tiên loại quan hệ trong plan, bỏ chu trình và giới hạn lượng dữ liệu. Có thể duyệt hai chiều để tìm liên hệ, nhưng kết quả vẫn giữ đúng chiều `source → target`, thời điểm và trạng thái khẳng định/kiểm duyệt của cạnh.
-7. **Evidence và tổng hợp:** backend nối `claim_id` của từng cạnh với trích đoạn và bài báo qua chỉ mục SQLite. Model nhận tối đa 8 nguồn, ưu tiên cạnh liên quan tới câu hỏi, kèm ngữ cảnh sát trích dẫn khi khớp văn bản bài báo. Câu trả lời tổng hợp dữ kiện ngay trong chat và dẫn nguồn qua badge nội bộ mở trích dẫn, đồ thị và link bài báo gốc.
-8. **Lưu và hiển thị:** lưu câu trả lời cùng graph, plan, biến thể chuẩn hóa, truy vấn/tham số và đường đi. FE nhận stream rồi hiển thị graph tương ứng.
+1. The backend persists the user message and creates a `pending` assistant message before processing. Resending an already completed message replays the stored result instead of re-running the pipeline.
+2. **Safety guard:** checks known unsafe patterns and then runs an LLM safety classification in context.
+3. **Domain guard:** a separate classification restricts topics to international economics and investment, considering recent questions for follow-ups. If either guard blocks the request, a refusal is saved with an empty graph, skipping planning, Neo4j, and answer generation. Invalid classification JSON or provider errors surface as retryable errors rather than failing open.
+4. **Planning:** the LLM returns JSON with `entities`, `terms`, `relations`, and optional `entity_variants`. The backend validates the JSON and binds parameters to fixed Cypher queries.
+5. **Normalization:** strips diacritics, normalizes case and whitespace, and applies English-Vietnamese aliases plus planner-supplied variants (e.g., `Mỹ` <-> `United States`, `Nhật Bản` <-> `Japan`). Exact name matches are prioritized.
+6. **Multi-hop retrieval:** links names to `Entity` nodes and runs breadth-first traversal from multiple seeds. Each hop's frontier comes strictly from the previous hop's neighbors, prioritizing planned relation types, avoiding cycles, and enforcing result limits. Traversal may follow edges in either direction to discover connections, while preserving original `source -> target` direction, timestamps, and assertion/review status.
+7. **Evidence and synthesis:** the backend joins each edge's `claim_id` with excerpts and articles from the SQLite index. Up to 8 sources are passed to the model (prioritizing edges relevant to the question), along with surrounding article context when matched. The reply synthesizes facts inline with citation badges that open excerpts, graph highlights, and original article links.
+8. **Persistence and rendering:** saves the reply alongside its graph snapshot, plan, normalization variants, Cypher queries/parameters, and paths. The frontend receives the stream and renders the corresponding graph.
 
-Luồng đầy đủ gọi model tối đa bốn lần theo thứ tự kiểm tra an toàn, kiểm tra phạm vi, lập plan và tổng hợp.
+A full run invokes the model at most four times: safety guard, domain guard, planner, and synthesis.
 
-Giới hạn có thể chỉnh trong backend `.env`:
+Configurable limits in backend `.env`:
 
-| Biến                       | Mặc định | Ý nghĩa                            |
-| -------------------------- | -------- | ---------------------------------- |
-| `GRAPH_MAX_HOPS`           | `3`      | Số hop tối đa, cho phép 1–4        |
-| `GRAPH_MAX_SEEDS`          | `4`      | Số thực thể bắt đầu tối đa         |
-| `GRAPH_NEIGHBORS_PER_NODE` | `8`      | Số láng giềng lấy cho mỗi node     |
-| `GRAPH_MAX_NODES`          | `60`     | Số node tối đa trong graph kết quả |
-| `GRAPH_MAX_EDGES`          | `100`    | Số cạnh tối đa trong graph kết quả |
-| `LLM_MAX_OUTPUT_TOKENS`    | `1024`   | Giới hạn đầu ra mỗi lần gọi model |
-| `LLM_HISTORY_MESSAGES`    | `6`      | Số message tối đa gửi khi tổng hợp |
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `GRAPH_MAX_HOPS` | `3` | Maximum traversal hops (1-4) |
+| `GRAPH_MAX_SEEDS` | `4` | Maximum starting seed entities |
+| `GRAPH_NEIGHBORS_PER_NODE` | `8` | Maximum neighbors fetched per node |
+| `GRAPH_MAX_NODES` | `60` | Maximum nodes in the returned graph |
+| `GRAPH_MAX_EDGES` | `100` | Maximum edges in the returned graph |
+| `LLM_MAX_OUTPUT_TOKENS` | `1024` | Output token limit per LLM call |
+| `LLM_HISTORY_MESSAGES` | `6` | Maximum prior messages sent for synthesis |
 
-Guard nhận tối đa 3 câu hỏi gần nhất, mỗi câu 1.500 ký tự. Planner nhận tối đa 6 tin nhắn hợp lệ, mỗi tin 2.000 ký tự. Khi tổng hợp, câu hỏi mới nhất được giữ nguyên và các tin nhắn cũ giới hạn 2.000 ký tự.
+Guards receive up to the last 3 user questions (1,500 chars each). The planner receives up to 6 valid messages (2,000 chars each). During synthesis, the latest question is kept in full while older turns are capped at 2,000 chars.
 
-Transaction truy xuất có timeout 20 giây; mỗi lần phân loại/lập plan có timeout 40 giây; toàn bộ stream xử lý có giới hạn 240 giây. Khi đạt giới hạn node/cạnh/láng giềng, metadata có `truncated=true`. Kết quả là tập con phục vụ câu hỏi, không phải phép tìm kiếm toàn bộ đồ thị hay thống kê đầy đủ.
+Retrieval transactions time out after 20s; each guard/planner call times out after 40s; the overall stream has a 240s limit. When node, edge, or neighbor caps are reached, metadata includes `truncated=true`. Results are a query-scoped subgraph, not a full-graph search or global aggregation.
 
-### Lưu trữ và giao tiếp FE–BE
+### Storage and FE-BE Protocol
 
-- `threads`: thông tin hội thoại, tiêu đề, trạng thái archive và thời gian cập nhật.
-- `messages`: nội dung, vai trò, trạng thái và `details` dạng JSONB trên PostgreSQL hoặc JSON trên SQLite.
-- `messages.details.graph`: `nodes`, `edges`, `evidence`. Evidence gồm đoạn trích, URL, claim ID và cạnh liên quan; lưu cùng snapshot của câu trả lời.
-- `messages.details.metadata`: plan, `normalization`, `queries` (Cypher và tham số), `paths`, `seed_ids`, số hop, giới hạn truy xuất và model; phản hồi bị chặn có `blocked_by=safety|domain`.
+- `threads`: conversation metadata, title, archive state, and update timestamp.
+- `messages`: content, role, status, and `details` (`JSONB` on PostgreSQL, `JSON` on SQLite).
+- `messages.details.graph`: `nodes`, `edges`, `evidence` (excerpts, URLs, claim IDs, and linked edges), stored as a snapshot per reply.
+- `messages.details.metadata`: plan, `normalization`, `queries` (Cypher and parameters), `paths`, `seed_ids`, hop count, retrieval limits, and model; blocked replies include `blocked_by=safety|domain`.
 
-Graph được lưu **riêng cho từng câu trả lời**. Hỏi câu mới không ghi đè graph cũ; xóa thread mới xóa các message và snapshot liên quan. Neo4j vẫn là nguồn dữ liệu nghiệp vụ, không sao chép toàn bộ đồ thị vào database hội thoại.
+Graphs are stored **per assistant message**. Asking a follow-up does not overwrite earlier graphs; deleting a thread deletes its messages and snapshots. Neo4j remains the source of truth for business data and is never duplicated into the chat database.
 
-Xem cấu trúc payload tại [ui/docs/query-graph.example.json](ui/docs/query-graph.example.json). File này chỉ dùng làm tài liệu, không nạp vào UI thực tế. FE kiểm tra node/cạnh hợp lệ và bỏ qua đường dẫn evidence không an toàn.
+See [ui/docs/query-graph.example.json](ui/docs/query-graph.example.json) for the payload shape (documentation only, not loaded by the UI). The frontend validates nodes/edges and drops unsafe evidence URLs.
 
-Stream dùng SSE với các event `start`, `token`, `details`, `done`, `error`. Chỉ phát `done` sau khi lưu câu trả lời hoàn tất. Dừng, mất kết nối hoặc lỗi sẽ lưu phần nội dung đã có với trạng thái `failed` để thử lại. Pending do tiến trình bị tắt có thể thử lại sau năm phút.
+Streaming uses SSE with `start`, `token`, `details`, `done`, and `error` events. `done` is emitted only after the completed reply is persisted. Stopping, disconnecting, or errors save partial content with `failed` status for retry. Stale `pending` messages from a crashed process can be retried after five minutes.
 
-Mỗi thread chỉ cho một câu trả lời đang xử lý; request đồng thời trả HTTP 409. Cùng ID/nội dung sẽ phát lại kết quả hoàn tất hoặc thử lại câu thất bại, tránh nhân đôi câu hỏi. Các thread khác nhau có thể chạy độc lập.
+Each thread allows one active generation at a time; concurrent requests return HTTP 409. Re-submitting the same ID/content replays completed replies or retries failed ones without duplicating questions. Separate threads run independently.
 
-### Các module chính
+### Key Modules
 
-| Đường dẫn                                               | Vai trò                                                      |
-| ------------------------------------------------------- | ------------------------------------------------------------ |
-| `be/app/main.py`                                        | Tạo app, middleware, lifecycle database và đăng ký router    |
-| `be/app/routes.py`                                      | API với hai tag `threads`, `message`, điều phối stream       |
-| `be/app/guards.py`                                      | Hai lớp guard và xác thực JSON từ LLM                        |
-| `be/app/graph_rag.py`                                   | Lập plan, liên kết seed, truy xuất multi-hop và dựng context |
-| `be/app/evidence.py`                                    | Dựng chỉ mục claim/bài báo và nối trích đoạn với cạnh |
-| `be/app/query_normalization.py`                         | Chuẩn hóa và alias Anh–Việt                                  |
-| `be/app/llm.py`                                         | Gọi API LLM tương thích Chat Completions/Responses           |
-| `be/app/store.py`, `models.py`, `schemas.py`            | Lưu trữ, mô hình database và schema API                      |
-| `be/app/config.py`                                      | Đọc và kiểm tra cấu hình backend                             |
-| `be/app/graph_example.py`                               | Query AuraDB mẫu, độc lập với pipeline trả lời               |
-| `ui/app/assistant.tsx`                                  | Bố cục chat và chọn graph đang hiển thị                      |
-| `ui/hooks/use-backend-runtime.ts`                       | Adapter assistant-ui, lịch sử và nhận stream                 |
-| `ui/app/api/backend/[...path]/route.ts`                 | Proxy HTTP/stream sang FastAPI                               |
-| `ui/components/thread.aui.tsx`                          | Tin nhắn, composer và link xem graph từng câu trả lời        |
-| `ui/components/graph-panel.tsx`, `graph-canvas.tsx`     | Panel graph, evidence và tương tác viewport                  |
-| `ui/components/resizable-detail-panel.tsx`              | Kéo thay đổi kích thước panel                                |
-| `ui/components/settings-menu.tsx`, `theme-provider.tsx` | Chọn theme và lưu tùy chọn cục bộ                            |
+| Path | Role |
+| --- | --- |
+| `be/app/main.py` | App factory, middleware, DB lifecycle, and router registration |
+| `be/app/routes.py` | API routes (`threads`, `message`) and SSE stream orchestration |
+| `be/app/guards.py` | Safety and domain guards plus LLM JSON validation |
+| `be/app/language.py` | Reply language resolution (`vi` / `en`) from question, history, and UI locale |
+| `be/app/graph_rag.py` | Planning, seed linking, multi-hop retrieval, and context assembly |
+| `be/app/evidence.py` | Claim/article SQLite indexing and edge-to-excerpt joining |
+| `be/app/query_normalization.py` | Text normalization and EN-VI entity aliases |
+| `be/app/llm.py` | OpenAI Chat Completions / Responses streaming client |
+| `be/app/store.py`, `models.py`, `schemas.py` | Persistence, SQLAlchemy models, and Pydantic schemas |
+| `be/app/config.py` | Backend settings loading and validation |
+| `be/app/graph_example.py` | Standalone AuraDB sample query |
+| `ui/app/assistant.tsx` | Chat layout and active graph selection |
+| `ui/hooks/use-backend-runtime.ts` | assistant-ui runtime adapter, history, and SSE handling |
+| `ui/app/api/backend/[...path]/route.ts` | HTTP/SSE proxy to FastAPI |
+| `ui/components/thread.aui.tsx` | Message rendering, composer, and per-reply graph toggle |
+| `ui/components/graph-panel.tsx`, `graph-canvas.tsx` | Graph/evidence panel and NVL viewport interactions |
+| `ui/components/resizable-detail-panel.tsx` | Resizable split panel |
+| `ui/components/settings-menu.tsx`, `language-provider.tsx`, `theme-provider.tsx` | Language (EN/VI) and theme preferences |
 
-## 3. Chức năng hiện tại
+## 3. Current Features
 
-### Chat và giao diện
+### Chat and UI
 
-- Giao diện chat chính phong cách ChatGPT, sidebar Weconomy và danh sách thread; tạo mới, đổi tên, archive, xóa hội thoại. Tiêu đề ban đầu được backend rút gọn từ câu hỏi đầu tiên.
-- Chat dạng văn bản, stream câu trả lời, hiển thị Markdown, sao chép/xuất Markdown, dừng và thử lại câu trả lời bị gián đoạn. Lịch sử được tải lại từ backend.
-- Menu Setting gọn với theme sáng/tối/theo hệ thống, lưu trên trình duyệt.
-- Panel đồ thị thu hẹp vùng chat trên desktop, có thể kéo thanh chia để đổi kích thước; bàn phím hỗ trợ mũi tên, Home/End và nhấp đúp để đặt lại. Trên mobile, panel phủ vùng chat.
-- Zoom bằng cuộn chuột/nút, kéo viewport, kéo node và đặt lại góc nhìn. Renderer dùng Neo4j NVL Canvas, nạp phía client; nhận snapshot từ backend, không kết nối AuraDB trực tiếp từ trình duyệt.
-- Link **Xem đồ thị đã truy vấn** dưới câu trả lời có graph mở lại snapshot của câu đó. Toggle trên cùng chuyển về graph của message mới nhất; những lần bấm tiếp theo đóng/mở panel bình thường.
-- Evidence nằm cạnh hoặc dưới đồ thị tùy chiều rộng panel. Chọn một node để xem trích dẫn gắn trực tiếp hoặc thuộc các cạnh kề. Chọn một cạnh để xem riêng trích dẫn của cạnh đó. Chọn trích dẫn để làm nổi bật phần đồ thị tương ứng. Mỗi thẻ giữ link bài báo gốc.
+- ChatGPT-style interface with a Weconomy sidebar and thread list: create, rename, archive, and delete conversations. Initial titles are summarized by the backend from the first question.
+- Streaming Markdown replies, copy/export Markdown, stop generation, and retry interrupted replies. History reloads from the backend.
+- In Settings, switch the UI language between English and Vietnamese and choose light, dark, or system theme. Preferences persist in the browser.
+- Reply language follows explicit requests first (e.g., "Answer in English"), then the current question's language. For bare entity lookups such as "C2i?", the chatbot falls back to the previous turn's language and then the UI language. Quoted article excerpts remain in their original language.
+- On desktop, the graph panel shares width with the chat via a draggable divider (supports arrow keys, Home/End, and double-click to reset). On mobile, it overlays the chat.
+- Scroll/button zoom, viewport pan, node dragging, and reset view. Uses Neo4j NVL Canvas client-side, consuming backend snapshots without connecting to AuraDB from the browser.
+- The **View queried graph** link under an answer reopens that reply's snapshot. The top-bar toggle switches back to the latest message's graph and toggles the panel thereafter.
+- Evidence renders beside or below the graph depending on panel width. Select a node to view direct or adjacent citations; select an edge to filter to its citations; select a citation to highlight the matching subgraph and open the source article link.
 
-### Thử graph AuraDB
+### Try AuraDB Graph
 
-Nút **Thử graph AuraDB** gọi API mẫu để lấy tối đa sáu đường đi 1–2 hop quanh `TDK Ventures`. Đây là query cố định, chỉ đọc, dùng kiểm tra giao diện; không thay thế pipeline GraphRAG theo câu hỏi. **Đóng ví dụ** quay lại graph của câu trả lời đang xem.
+The **Try AuraDB Graph** button calls a sample endpoint returning up to six 1-2 hop paths around `TDK Ventures`. This is a fixed read-only query for UI testing and does not replace the GraphRAG pipeline. **Close example** returns to the active reply's graph.
 
-### API hiện có
+### API Endpoints
 
-| Method | Đường dẫn FastAPI                 | Chức năng                               |
-| ------ | --------------------------------- | --------------------------------------- |
-| GET    | `/health`                         | Trạng thái và chế độ chat               |
-| POST   | `/api/threads`                    | Tạo thread                              |
-| GET    | `/api/threads?limit=100&offset=0` | Danh sách thread, gồm cả archive        |
-| GET    | `/api/threads/{id}`               | Thông tin thread                        |
-| PATCH  | `/api/threads/{id}`               | Đổi tiêu đề hoặc trạng thái archive     |
-| DELETE | `/api/threads/{id}`               | Xóa thread cùng message                 |
-| POST   | `/api/threads/{id}/title`         | Tạo tiêu đề ban đầu từ nội dung câu hỏi |
-| GET    | `/api/threads/{id}/messages`      | Lịch sử, trạng thái và graph snapshot   |
-| POST   | `/api/threads/{id}/messages`      | Gửi câu hỏi, nhận SSE                   |
-| POST   | `/api/graph/example`              | Graph AuraDB mẫu                        |
+| Method | FastAPI Path | Description |
+| --- | --- | --- |
+| GET | `/health` | Health status and active chat mode |
+| POST | `/api/threads` | Create a thread |
+| GET | `/api/threads?limit=100&offset=0` | List threads (including archived) |
+| GET | `/api/threads/{id}` | Get thread metadata |
+| PATCH | `/api/threads/{id}` | Rename or archive/unarchive a thread |
+| DELETE | `/api/threads/{id}` | Delete a thread and its messages |
+| POST | `/api/threads/{id}/title` | Generate an initial title from the first question |
+| GET | `/api/threads/{id}/messages` | Get history, statuses, and graph snapshots |
+| POST | `/api/threads/{id}/messages` | Send a question and stream SSE |
+| POST | `/api/graph/example` | Fetch the sample AuraDB graph |
 
-Body gửi message: `{"id":"client-message-id","content":"Câu hỏi","parent_id":null}`. Ở lượt tiếp theo, `parent_id` là ID câu trả lời assistant đã lưu trước đó. Trong FE, các đường dẫn `/api/...` của FastAPI được truy cập thông qua `/api/backend/...`.
+Example message payload (replace the UUID with a fresh message ID):
 
-### Giới hạn hiện tại
+```json
+{"id":"7220cf0e-f410-4b0b-98fa-942a95f590c2","content":"C2i?","parent_id":null,"ui_language":"en"}
+```
 
-Chưa có đăng nhập và phân quyền theo chủ hội thoại; hệ thống hiện phục vụ phát triển cục bộ/một người dùng. Chưa hỗ trợ upload, chỉnh sửa tin nhắn, phân nhánh hoặc sinh lại câu trả lời đã hoàn tất. Chưa có vector search, sửa lỗi chính tả tổng quát hoặc công cụ web. Chuẩn hóa Anh–Việt dựa trên từ điển nhỏ, không bảo đảm nhận diện mọi cách dịch. Guard và planner vẫn có thể phân loại nhầm hoặc trả JSON sai. Truy xuất có giới hạn nên không bảo đảm tìm đủ mọi đường đi hay thống kê toàn bộ dữ liệu. Hướng dẫn tổng hợp giới hạn nguồn dữ kiện nhưng không bảo đảm model luôn tuân thủ; chất lượng cần đánh giá theo từng model, cả câu Việt/Anh và câu cần nhiều hop.
+`ui_language` accepts `vi` or `en` (defaults to `vi`). On follow-up turns, `parent_id` is the ID of the preceding assistant message. The frontend accesses FastAPI `/api/...` routes through `/api/backend/...`.
 
-## 4. Kiểm tra khi phát triển
+### Current Limitations
 
-Backend, từ gốc repository; cài pytest nếu môi trường chưa có:
+No authentication or per-user authorization; intended for local/single-user development. No file upload, message editing, branching, or regenerating completed replies. No vector search, general typo correction, or web search tools. EN-VI normalization relies on a small dictionary and does not cover every translation variant. Guards and the planner may still misclassify or emit invalid JSON. Bounded retrieval does not guarantee finding all paths or full-dataset statistics. Synthesis instructions constrain claims to supplied sources, but model compliance must be evaluated per model across both Vietnamese and English multi-hop queries.
+
+## 4. Development Checks
+
+Backend, from the repository root (install `pytest` if needed):
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install pytest
 .\.venv\Scripts\python.exe -m pytest apps/chatbot/be/tests -q
 ```
 
-Test tự động dùng SQLite tạm và các mô phỏng provider/graph, không ghi dữ liệu vào Supabase/AuraDB và không gọi LLM trả phí. Bao phủ lưu lịch sử, replay/retry, CRUD/archive, stream/lỗi provider, guard chặn sớm, chuẩn hóa Anh–Việt, duyệt multi-hop và giới hạn graph.
+Automated tests use temporary SQLite databases and mocked LLM/graph providers, without touching Supabase/AuraDB or incurring API costs. They cover history persistence, replay/retry, CRUD/archive, streaming/provider errors, early guard blocks, EN-VI normalization, multi-hop traversal, and graph limits.
 
-Frontend, từ `apps/chatbot/ui`:
+Frontend, from `apps/chatbot/ui`:
 
 ```powershell
 npx tsc --noEmit
 npm run build
 ```
 
-Không chạy lại lệnh ghi đè preset assistant-ui nếu chưa xem xét các tùy chỉnh chat/graph hiện có.
+Do not re-run commands that overwrite the assistant-ui preset without reviewing existing chat and graph customizations.
