@@ -77,10 +77,10 @@ các trang đó được giữ trong run nguồn, không tính vào 80 bài củ
 
 Bằng chứng local (không được đưa vào Git):
 
-- [Manifest corpus](../data/runs/20261031T101555-c6e4bee3/manifest.json): counts, lỗi, phiên bản và lineage.
-- [Neo4j verification](../data/runs/20261031T101555-c6e4bee3/neo4j-verification.json): 1.199 Entity, 80 Document, 7 Claim/Event/cạnh nghiệp vụ theo run; import lại không tăng count.
-- [Docker verification](../data/docker-corpus-verified/verification.json): 80 văn bản trùng, dataset hợp lệ, image ID; backend NLP khác host.
-- [Analytics](../data/runs/20261031T101555-c6e4bee3/analytics.json): sigma `null` do LCC quá nhỏ/thưa hoặc clustering bằng 0.
+- Manifest corpus (`data/runs/20261031T101555-c6e4bee3/manifest.json`, tệp cục bộ): counts, lỗi, phiên bản và lineage.
+- Neo4j verification (`data/runs/20261031T101555-c6e4bee3/neo4j-verification.json`, tệp cục bộ): 1.199 Entity, 80 Document, 7 Claim/Event/cạnh nghiệp vụ theo run; import lại không tăng count.
+- Docker verification (`data/docker-corpus-verified/verification.json`, tệp cục bộ): 80 văn bản trùng, dataset hợp lệ, image ID; backend NLP khác host.
+- Analytics (`data/runs/20261031T101555-c6e4bee3/analytics.json`, tệp cục bộ): sigma `null` do LCC quá nhỏ/thưa hoặc clustering bằng 0.
 - Lần kiểm thử code trước khi bàn giao: **126 tests passed**, Ruff và `git diff --check` qua.
   Đây là kết quả lần chạy ngày 31/10; thay code cần chạy lại checks.
 - Sau khi thêm luồng Hugging Face ngày 01/11: **139 tests passed**, Ruff/lock check/diff check qua;
@@ -91,7 +91,7 @@ model đã cài, `.env`, volume Neo4j hay môi trường `.venv`. Không tự c�
 
 ## Người mới bắt đầu như thế nào?
 
-1. Đọc [README](../README.md) để cài Python/uv và extras. Muốn dùng `--ner models`, lần chạy đầu tải
+1. Đọc [hướng dẫn pipeline](pipeline.md) để cài Python/uv và extras. Muốn dùng `--ner models`, lần chạy đầu tải
    checkpoint từ Hugging Face vào cache. Không dùng hoặc ghi đè `.env` của người khác.
 2. Chạy mẫu offline `samples/excerpts/manifest.json` với `--allow-excerpts` như README.
    Mẫu này là trích đoạn có ghi công, không dùng để chứng minh đã thu thập toàn văn.

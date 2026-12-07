@@ -1,8 +1,20 @@
+import re
+
 import pytest
 from app import graph_rag
 from app.config import Settings
 from app.guards import normalize
-from app.query_normalization import FOLDS, normalize_plan, partial_terms, variants
+from app.query_normalization import FOLDS, name_pattern, normalize_plan, partial_terms, variants
+
+
+@pytest.mark.parametrize(("typed", "canonical"), [
+    ("Tmi Cook", "Tim Cook"), ("Elon Muks", "Elon Musk"), ("Satya Nadela", "Satya Nadella"),
+    ("Jenssen Huang", "Jensen Huang"), ("Tym Cook", "Tim Cook"), ("Nviida", "Nvidia"),
+])
+def test_name_pattern_accepts_one_edit(typed, canonical):
+    assert re.fullmatch(name_pattern(normalize(typed)), normalize(canonical))
+    assert not re.fullmatch(name_pattern(normalize(typed)), "another person")
+    assert name_pattern("abc") is None
 
 
 @pytest.mark.parametrize("name", ["Nhật Bản", "nhat ban", "  JAPAN  "])

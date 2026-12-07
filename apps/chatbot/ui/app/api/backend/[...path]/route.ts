@@ -6,9 +6,20 @@ async function proxy(
   req: Request,
   context: { params: Promise<{ path: string[] }> },
 ) {
+  const language = req.headers
+    .get("accept-language")
+    ?.toLowerCase()
+    .startsWith("en")
+    ? "en"
+    : "vi";
   if (!isAllowedRequestContext(req))
     return Response.json(
-      { detail: "Cross-origin request refused" },
+      {
+        detail:
+          language === "en"
+            ? "Cross-origin request refused"
+            : "Yêu cầu từ nguồn khác bị từ chối.",
+      },
       { status: 403 },
     );
   const { path } = await context.params;
@@ -25,7 +36,10 @@ async function proxy(
       `${base}/api/${path.map(encodeURIComponent).join("/")}${new URL(req.url).search}`,
       {
         method: req.method,
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Accept-Language": language,
+        },
         body:
           req.method === "GET" || req.method === "DELETE"
             ? undefined
@@ -45,7 +59,12 @@ async function proxy(
     });
   } catch {
     return Response.json(
-      { detail: "Không kết nối được FastAPI. Hãy chạy backend ở cổng 8000." },
+      {
+        detail:
+          language === "en"
+            ? "Cannot connect to the chat server. Check that the backend is running."
+            : "Không kết nối được máy chủ trò chuyện. Hãy kiểm tra backend đang chạy.",
+      },
       { status: 502 },
     );
   }

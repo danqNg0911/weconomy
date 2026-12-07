@@ -140,7 +140,8 @@ class Store:
                 for m in db.scalars(
                     select(Message)
                     .where(Message.thread_id == identifier)
-                    .order_by(Message.created_at, Message.id)
+                    # A user turn and its reply can share the same clock tick.
+                    .order_by(Message.created_at, Message.role.desc(), Message.id)
                 )
             ]
 
@@ -174,7 +175,7 @@ class Store:
                 latest = db.scalar(
                     select(Message)
                     .where(Message.thread_id == identifier)
-                    .order_by(Message.created_at.desc(), Message.id.desc())
+                    .order_by(Message.created_at.desc(), Message.role, Message.id.desc())
                     .limit(1)
                 )
                 parent = message_id(identifier, payload.parent_id) if payload.parent_id else None

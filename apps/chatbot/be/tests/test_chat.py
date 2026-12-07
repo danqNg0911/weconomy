@@ -1,12 +1,15 @@
 import json
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
 from app import graph_rag
 from app.config import Settings
+from app.language import reply_language
 from app.main import create_app
 from app.schemas import MessageCreate
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 
 @pytest.fixture
@@ -44,6 +47,14 @@ def test_graph_example_uses_backend(client, monkeypatch):
     response = client.post("/api/graph/example")
     assert response.status_code == 200
     assert response.json()["graph"] == graph
+
+
+def test_http_errors_follow_interface_language(client):
+    url = f"/api/threads/{uuid4()}"
+    for locale, detail in [("en", "Thread not found"), ("vi", "Không tìm thấy cuộc trò chuyện.")]:
+        response = client.get(url, headers={"Accept-Language": locale})
+        assert response.status_code == 404
+        assert response.json()["detail"] == detail
 
 
 def events(response):
@@ -94,6 +105,45 @@ def test_history_parent_and_uuid_validation(client):
     assert send(client, identifier, content="  ").status_code == 422
 
 
+@pytest.mark.parametrize(
+    ("question", "ui_language", "expected"),
+    [
+        ("Tim Cook", "en", "en"),
+        ("Who invests in AI?", "vi", "en"),
+        ("Ai là CEO của Apple?", "en", "vi"),
+        ("Ai đầu tư? Answer in English.", "vi", "en"),
+        ("Who invests? Trả lời bằng tiếng Việt.", "en", "vi"),
+    ],
+)
+def test_reply_language_survives_neutral_followup(client, question, ui_language, expected):
+    identifier = thread(client)
+    first = events(send(client, identifier, content=question, ui_language=ui_language))
+    opposite = "en" if expected == "vi" else "vi"
+    second = events(
+        send(
+            client,
+            identifier,
+            id="next",
+            parent_id=first[-1][1]["message_id"],
+            content="Apple?",
+            ui_language=opposite,
+        )
+    )
+    for stream in (first, second):
+        details = next(data for event, data in stream if event == "details")
+        assert details["metadata"]["reply_language"] == expected
+    replay = events(send(client, identifier, content=question, ui_language=opposite))
+    assert replay[-2:] == first[-2:]
+    assert "".join(data["text"] for event, data in first if event == "token") == replay[1][1]["text"]
+
+
+def test_neutral_name_inherits_language_from_older_reply():
+    previous = SimpleNamespace(
+        role="assistant", status="completed", details={}, content="Tim Cook là CEO của Apple."
+    )
+    assert reply_language("Apple?", [previous], "en") == "vi"
+
+
 def test_failed_response_retry_does_not_duplicate_user(client, monkeypatch):
     identifier = thread(client)
     real_answer = graph_rag.answer
@@ -110,6 +160,27 @@ def test_failed_response_retry_does_not_duplicate_user(client, monkeypatch):
     assert events(send(client, identifier))[-1][0] == "done"
     rows = client.get(f"/api/threads/{identifier}/messages").json()
     assert len(rows) == 2 and rows[-1]["status"] == "completed"
+
+
+def test_same_timestamp_keeps_reply_after_question(client):
+    from uuid import UUID
+
+    from app.models import Message
+
+    identifier = thread(client)
+    stream = events(
+        send(client, identifier, id="ffffffff-ffff-ffff-ffff-ffffffffffff", content="Who invested?")
+    )
+    assistant_id = stream[-1][1]["message_id"]
+    store = client.app.state.store
+    with store.transaction() as db:
+        assistant = db.get(Message, UUID(assistant_id))
+        user = db.scalars(select(Message).filter_by(thread_id=UUID(identifier), role="user")).one()
+        assistant.created_at = user.created_at
+    rows = client.get(f"/api/threads/{identifier}/messages").json()
+    assert [row["role"] for row in rows] == ["user", "assistant"]
+    followup = events(send(client, identifier, id="next", parent_id=assistant_id, content="Apple"))
+    assert followup[-2][1]["metadata"]["reply_language"] == "en"
 
 
 def test_threads_crud_archive_and_busy_guard(client):

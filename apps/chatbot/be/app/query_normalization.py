@@ -1,5 +1,6 @@
 """Small bilingual alias layer; no database writes or additional model calls."""
 
+import re
 import unicodedata
 
 from .guards import normalize
@@ -62,3 +63,20 @@ def partial_terms(names):
     # Country/institution aliases must match whole names: "Nhật" must not link
     # to a person called "Phạm Nhật Vượng" when no Japan node exists.
     return [name for name in names if len(name) >= 4 and name not in ALIAS_INDEX]
+
+
+def name_pattern(name):
+    """Whole-name matches within one typo, including a transposition."""
+    escaped = [re.escape(char) for char in name]
+    if not 5 <= len(name) <= 120:
+        return None
+    alternatives = []
+    for i, char in enumerate(name):
+        if not char.isalpha():
+            continue
+        left, right = "".join(escaped[:i]), "".join(escaped[i + 1:])
+        alternatives.extend((left + right, left + "[^ ]" + right, left + "[^ ]" + escaped[i] + right))
+        if i + 1 < len(name) and name[i + 1].isalpha():
+            alternatives.append(left + escaped[i + 1] + escaped[i] + "".join(escaped[i + 2:]))
+    alternatives.append("".join(escaped) + "[^ ]")
+    return "(?:" + "|".join(alternatives) + ")"

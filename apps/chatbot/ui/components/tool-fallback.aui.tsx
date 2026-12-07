@@ -1,5 +1,7 @@
 "use client";
 
+import type { Translate } from "@/lib/language";
+import { useLanguage } from "@/components/language-provider";
 import {
   forwardRef,
   memo,
@@ -151,6 +153,7 @@ function ToolFallbackTrigger({
   isError?: ToolCallMessagePart["isError"];
   responseDeliveryStatus?: ToolCallMessagePart["responseDeliveryStatus"];
 }) {
+  const { t } = useLanguage();
   const reportedType = status?.type ?? "complete";
   const statusType =
     reportedType === "complete" && isError ? "incomplete" : reportedType;
@@ -161,14 +164,16 @@ function ToolFallbackTrigger({
   const Icon = statusIconMap[statusType];
   const label =
     responseDeliveryStatus === "queued"
-      ? "Reply queued, not sent yet"
+      ? t("Phản hồi đang chờ gửi", "Reply queued, not sent yet")
       : statusType === "running"
-        ? "Running tool"
+        ? t("Đang chạy công cụ", "Running tool")
         : statusType === "requires-action"
-          ? "Waiting on tool"
+          ? t("Đang chờ công cụ", "Waiting on tool")
           : statusType === "incomplete"
-            ? `${isCancelled ? "Cancelled" : "Failed"} tool`
-            : "Used tool";
+            ? isCancelled
+              ? t("Đã hủy công cụ", "Cancelled tool")
+              : t("Công cụ gặp lỗi", "Failed tool")
+            : t("Đã dùng công cụ", "Used tool");
 
   return (
     <CollapsibleTrigger
@@ -292,6 +297,7 @@ function ToolFallbackResult({
 }: React.ComponentProps<"div"> & {
   result?: unknown;
 }) {
+  const { t } = useLanguage();
   if (result === undefined) return null;
 
   return (
@@ -301,7 +307,7 @@ function ToolFallbackResult({
       {...props}
     >
       <p className="aui-tool-fallback-result-header text-muted-foreground text-xs font-medium">
-        Result:
+        {t("Kết quả:", "Result:")}
       </p>
       <pre className="aui-tool-fallback-result-content bg-muted/50 text-foreground/90 mt-1 rounded-md p-2.5 text-xs break-words whitespace-pre-wrap">
         {formatUnknownValue(result, 2)}
@@ -317,6 +323,7 @@ function ToolFallbackError({
 }: React.ComponentProps<"div"> & {
   status?: ToolCallMessagePartStatus;
 }) {
+  const { t } = useLanguage();
   if (status?.type !== "incomplete") return null;
 
   const error = status.error;
@@ -326,7 +333,9 @@ function ToolFallbackError({
   if (!errorText) return null;
 
   const isCancelled = status.reason === "cancelled";
-  const headerText = isCancelled ? "Cancelled reason:" : "Error:";
+  const headerText = isCancelled
+    ? t("Lý do hủy:", "Cancelled reason:")
+    : t("Lỗi:", "Error:");
 
   return (
     <div
@@ -347,11 +356,11 @@ function ToolFallbackError({
 const APPROVED_RESULT = "Approved by user";
 const DENIED_RESULT = "User denied tool execution";
 
-const APPROVAL_OPTION_DEFAULT_LABELS: Record<string, string> = {
-  "allow-once": "Allow",
-  "allow-always": "Always allow",
-  "reject-once": "Deny",
-  "reject-always": "Always deny",
+const APPROVAL_OPTION_DEFAULT_LABELS: Record<string, [string, string]> = {
+  "allow-once": ["Cho phép", "Allow"],
+  "allow-always": ["Luôn cho phép", "Always allow"],
+  "reject-once": ["Từ chối", "Deny"],
+  "reject-always": ["Luôn từ chối", "Always deny"],
 };
 
 const isKnownKind = (kind: string) =>
@@ -360,10 +369,10 @@ const isKnownKind = (kind: string) =>
 const isAllowKind = (kind: string) =>
   kind === "allow-once" || kind === "allow-always";
 
-const approvalOptionLabel = (option: ToolApprovalOption) =>
+const approvalOptionLabel = (option: ToolApprovalOption, t: Translate) =>
   option.label ??
   (isKnownKind(option.kind)
-    ? APPROVAL_OPTION_DEFAULT_LABELS[option.kind]
+    ? t(...APPROVAL_OPTION_DEFAULT_LABELS[option.kind])
     : undefined) ??
   option.id;
 
@@ -406,14 +415,18 @@ type ApprovalReceipt = {
  */
 const approvalReceipt = (
   approval: NonNullable<ToolCallMessagePart["approval"]>,
+  t: Translate,
 ): ApprovalReceipt => {
   if (approval.resolution !== undefined)
     return {
       outcome: "closed",
       label:
         approval.resolution === "cancelled"
-          ? "Cancelled before a decision"
-          : "Expired before a decision",
+          ? t("Đã hủy trước khi có quyết định", "Cancelled before a decision")
+          : t(
+              "Đã hết hạn trước khi có quyết định",
+              "Expired before a decision",
+            ),
     };
 
   const chosen =
@@ -422,23 +435,23 @@ const approvalReceipt = (
       : approval.options?.find((option) => option.id === approval.optionId);
   const option =
     chosen !== undefined
-      ? approvalOptionLabel(chosen)
+      ? approvalOptionLabel(chosen, t)
       : approval.optionId === undefined
         ? undefined
         : approval.optionId;
   const answered =
     isQuestion(approval) || (chosen !== undefined && !isKnownKind(chosen.kind));
-  const automatic = approval.isAutomatic ? " automatically" : "";
+  const automatic = approval.isAutomatic ? t(" tự động", " automatically") : "";
 
   if (approval.approved)
     return {
       outcome: "allowed",
-      label: `${answered ? "Answered" : "Allowed"}${automatic}`,
+      label: `${answered ? t("Đã trả lời", "Answered") : t("Đã cho phép", "Allowed")}${automatic}`,
       option,
     };
   return {
     outcome: "refused",
-    label: `${answered ? "Dismissed" : "Denied"}${automatic}`,
+    label: `${answered ? t("Đã bỏ qua", "Dismissed") : t("Đã từ chối", "Denied")}${automatic}`,
     option,
   };
 };
@@ -460,13 +473,14 @@ function ToolFallbackApprovalReceipt({
   focusReceiptRef: React.MutableRefObject<string | null | undefined>;
   receiptRef: React.MutableRefObject<HTMLDivElement | null>;
 }) {
+  const { t } = useLanguage();
   useLayoutEffect(() => {
     const shouldFocus = focusReceiptRef.current === approval.id;
     focusReceiptRef.current = null;
     if (shouldFocus) receiptRef.current?.focus({ preventScroll: true });
   }, [approval.id, focusReceiptRef, receiptRef]);
 
-  const receipt = approvalReceipt(approval);
+  const receipt = approvalReceipt(approval, t);
   const Icon = receiptIcons[receipt.outcome];
   const notes = [
     ...new Set(
@@ -546,6 +560,7 @@ function ToolFallbackApprovalQuestions({
   onSend: (answers: Record<string, ToolApprovalAnswer>) => void;
   onDismiss: () => void;
 }) {
+  const { t } = useLanguage();
   const [selected, setSelected] = useState<
     ReadonlyMap<string, readonly string[]>
   >(() => new Map());
@@ -660,8 +675,8 @@ function ToolFallbackApprovalQuestions({
                 aria-label={question.prompt}
                 placeholder={
                   question.options?.length
-                    ? "Or type an answer"
-                    : "Type your answer"
+                    ? t("Hoặc nhập câu trả lời", "Or type an answer")
+                    : t("Nhập câu trả lời", "Type your answer")
                 }
               />
             ) : null}
@@ -675,7 +690,7 @@ function ToolFallbackApprovalQuestions({
           onClick={send}
           disabled={locked || !complete}
         >
-          Send
+          {t("Gửi", "Send")}
         </Button>
         {dismissible ? (
           <Button
@@ -685,7 +700,7 @@ function ToolFallbackApprovalQuestions({
             onClick={onDismiss}
             disabled={locked}
           >
-            Dismiss
+            {t("Bỏ qua", "Dismiss")}
           </Button>
         ) : null}
       </div>
@@ -744,6 +759,7 @@ function ToolFallbackApprovalImpl({
   forwardedRef: React.ForwardedRef<HTMLDivElement>;
   carryFocusRef: React.MutableRefObject<boolean>;
 }) {
+  const { t } = useLanguage();
   const [submitted, setSubmitted] = useState(false);
   const voiceActive = useAuiState((s) => s.thread.voice !== undefined);
   const canAnswer = useAuiState((s) => s.thread.capabilities.answerToolCall);
@@ -959,7 +975,7 @@ function ToolFallbackApprovalImpl({
       onClick={dismiss}
       disabled={locked}
     >
-      Dismiss
+      {t("Bỏ qua", "Dismiss")}
     </Button>
   ) : null;
 
@@ -978,9 +994,15 @@ function ToolFallbackApprovalImpl({
         value={answer}
         onChange={(event) => setAnswer(event.target.value)}
         disabled={locked}
-        aria-label={question ? (approval?.prompt ?? "Answer") : "Note"}
+        aria-label={
+          question
+            ? (approval?.prompt ?? t("Trả lời", "Answer"))
+            : t("Ghi chú", "Note")
+        }
         placeholder={
-          question ? "Type your answer" : "Add a note to your decision"
+          question
+            ? t("Nhập câu trả lời", "Type your answer")
+            : t("Thêm ghi chú cho quyết định", "Add a note to your decision")
         }
       />
       {question && (
@@ -991,7 +1013,7 @@ function ToolFallbackApprovalImpl({
             onClick={submitAnswer}
             disabled={locked}
           >
-            Send
+            {t("Gửi", "Send")}
           </Button>
           {dismissButton}
         </div>
@@ -1041,7 +1063,7 @@ function ToolFallbackApprovalImpl({
         ref={setPendingGroup}
       >
         <p className="aui-tool-fallback-approval-confirm-title font-semibold">
-          {confirmMeta?.title ?? `${approvalOptionLabel(confirming)}?`}
+          {confirmMeta?.title ?? `${approvalOptionLabel(confirming, t)}?`}
         </p>
         {confirmDescription && (
           <p className="aui-tool-fallback-approval-confirm-description text-muted-foreground whitespace-pre-line">
@@ -1066,7 +1088,7 @@ function ToolFallbackApprovalImpl({
             onClick={() => respondWithOption(confirming)}
             disabled={locked}
           >
-            Confirm
+            {t("Xác nhận", "Confirm")}
           </Button>
           <Button
             size="sm"
@@ -1078,7 +1100,7 @@ function ToolFallbackApprovalImpl({
             }}
             disabled={locked}
           >
-            Back
+            {t("Quay lại", "Back")}
           </Button>
         </div>
       </div>
@@ -1114,7 +1136,7 @@ function ToolFallbackApprovalImpl({
                 onClick={() => handleOption(option)}
                 disabled={locked}
               >
-                {approvalOptionLabel(option)}
+                {approvalOptionLabel(option, t)}
               </Button>
             ),
           )}
@@ -1126,7 +1148,7 @@ function ToolFallbackApprovalImpl({
               onClick={() => respond(false)}
               disabled={locked}
             >
-              Deny
+              {t("Từ chối", "Deny")}
             </Button>
           )}
           {!acceptsText && dismissButton}
@@ -1180,7 +1202,7 @@ function ToolFallbackApprovalImpl({
           onClick={() => respond(true)}
           disabled={locked}
         >
-          Allow
+          {t("Cho phép", "Allow")}
         </Button>
         <Button
           size="sm"
@@ -1189,7 +1211,7 @@ function ToolFallbackApprovalImpl({
           onClick={() => respond(false)}
           disabled={locked}
         >
-          Deny
+          {t("Từ chối", "Deny")}
         </Button>
       </div>
       {answerField}

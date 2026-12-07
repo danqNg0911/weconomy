@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+from types import SimpleNamespace
 from uuid import UUID
 
 import anyio
@@ -10,6 +11,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import graph_rag
 from .graph_example import load_example
+from .language import reply_language
 from .llm import LLMError, stream_text
 from .schemas import MessageCreate, MessageOut, ThreadCreate, ThreadOut, ThreadPatch, ThreadTitle
 
@@ -75,6 +77,7 @@ async def send(identifier: UUID, payload: MessageCreate, request: Request):
 
     async def stream():
         content, details, saved = "", {}, replay
+        language = payload.ui_language
         try:
             # Finish before the store's five-minute stale-pending recovery window.
             async with asyncio.timeout(240):
@@ -84,9 +87,10 @@ async def send(identifier: UUID, payload: MessageCreate, request: Request):
                     yield sse("token", {"text": content})
                 else:
                     messages = await run_in_threadpool(store.messages, identifier)
+                    language = reply_language(payload.content, messages[:-2], payload.ui_language)
                     if settings.chat_mode == "mock":
                         text, details = await run_in_threadpool(
-                            graph_rag.answer, payload.content, messages[:-1]
+                            graph_rag.answer, payload.content, messages[:-1], language
                         )
                         for index in range(0, len(text), 24):
                             await asyncio.sleep(settings.mock_delay)
@@ -95,15 +99,20 @@ async def send(identifier: UUID, payload: MessageCreate, request: Request):
                             yield sse("token", {"text": chunk})
                     else:
                         text, details, instruction = await graph_rag.prepare(
-                            settings, payload.content, messages[:-1]
+                            settings, payload.content, messages[:-1], language
                         )
+                        language = details["metadata"].get("reply_language", language)
                         if text is not None:
                             content = text
                             yield sse("token", {"text": content})
                         else:
-                            async for chunk in stream_text(settings, messages[:-1], instruction):
+                            turns = messages[:-1]
+                            if resolved := details["metadata"].get("resolved_name"):
+                                turns = [SimpleNamespace(role="user", content=resolved, status="completed", details={})]
+                            async for chunk in stream_text(settings, turns, instruction):
                                 content += chunk
                                 yield sse("token", {"text": chunk})
+                    details["metadata"].setdefault("reply_language", language)
                     await run_in_threadpool(store.finish, answer.id, content, details, "completed")
                     saved = True
                 yield sse("details", details)
@@ -115,9 +124,10 @@ async def send(identifier: UUID, payload: MessageCreate, request: Request):
             yield sse(
                 "error",
                 {
-                    "message": str(exc)
+                    "message": exc.localized(language)
                     if isinstance(exc, LLMError)
-                    else "Không tạo được câu trả lời. Bạn có thể thử lại."
+                    else ("Could not generate a reply. Please try again." if language == "en"
+                          else "Không tạo được câu trả lời. Bạn có thể thử lại.")
                 },
             )
         finally:

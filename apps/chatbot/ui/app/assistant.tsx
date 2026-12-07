@@ -1,8 +1,9 @@
 "use client";
 
+import { useLanguage } from "@/components/language-provider";
 import { useEffect, useState } from "react";
 import { PanelRight } from "lucide-react";
-import { AssistantRuntimeProvider } from "@assistant-ui/react";
+import { AssistantRuntimeProvider, useAuiState } from "@assistant-ui/react";
 import { useBackendRuntime } from "@/hooks/use-backend-runtime";
 import { Thread } from "@/components/thread.aui";
 import {
@@ -14,13 +15,29 @@ import { ThreadListSidebar } from "@/components/threadlist-sidebar.aui";
 import { Button } from "@/components/ui/button";
 import { GraphPanel } from "@/components/graph-panel";
 import { ResizableDetailPanel } from "@/components/resizable-detail-panel";
+import type { GraphSelection } from "@/lib/query-graph";
+
+const HeaderTitle = () => {
+  const title = useAuiState((s) => {
+    const active = s.threads.threadItems.find(
+      (item) => item.id === s.threads.mainThreadId,
+    );
+    return active?.title?.trim();
+  });
+
+  return (
+    <span className="min-w-0 flex-1 truncate text-lg font-semibold">
+      {title || "Weconomy"}
+    </span>
+  );
+};
 
 export const Assistant = () => {
+  const { t } = useLanguage();
   const [panel, setPanel] = useState<"graph" | null>(null);
-  const [selectedGraph, setSelectedGraph] = useState<{
-    threadId: string;
-    messageId: string;
-  } | null>(null);
+  const [selectedGraph, setSelectedGraph] = useState<GraphSelection | null>(
+    null,
+  );
   useEffect(() => {
     const close = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !document.getElementById("graph-evidence"))
@@ -41,11 +58,11 @@ export const Assistant = () => {
               <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <header className="flex h-14 shrink-0 items-center gap-3 px-4">
                   <SidebarTrigger />
-                  <span className="flex-1 text-lg font-semibold">Weconomy</span>
+                  <HeaderTitle />
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Hiện đồ thị truy vấn"
+                    aria-label={t("Hiện đồ thị truy vấn", "Show query graph")}
                     aria-expanded={panel === "graph"}
                     aria-controls="detail-panel"
                     onClick={() => {
@@ -66,15 +83,17 @@ export const Assistant = () => {
                 <div className="min-h-0 flex-1 overflow-hidden">
                   <Thread
                     linearHistory
-                    onViewGraph={(threadId, messageId) => {
-                      setSelectedGraph({ threadId, messageId });
+                    onViewGraph={(threadId, messageId, evidenceId) => {
+                      setSelectedGraph({ threadId, messageId, evidenceId });
                       setPanel("graph");
                     }}
                   />
                 </div>
               </div>
               {panel && (
-                <ResizableDetailPanel label="Chi tiết đồ thị">
+                <ResizableDetailPanel
+                  label={t("Chi tiết đồ thị", "Graph details")}
+                >
                   <GraphPanel
                     selectedGraph={selectedGraph}
                     onClose={() => setPanel(null)}

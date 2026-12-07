@@ -1,27 +1,27 @@
-# Weconomy — bộ truy vấn phục vụ báo cáo (AuraDB + Hugging Face)
+# Weconomy — Reporting Query Suite (AuraDB + Hugging Face)
 
-Bộ tệp được thiết kế theo báo cáo Codex của dự án Weconomy, **không phải một kết quả thống kê đã được xác nhận**. Số liệu chỉ có giá trị sau khi chạy trên đúng dataset/run cuối cùng. Tất cả câu Cypher thống kê đều chỉ đọc; không tạo, sửa hoặc xóa node và relationship.
+This suite is designed for Weconomy project reporting and **does not represent verified statistics by itself**. Numbers are only valid after running against the final target dataset/run. All statistical Cypher queries are read-only and never create, modify, or delete nodes or relationships.
 
-## File nào dùng để làm gì?
+## What Is Each File For?
 
-| File | Mục đích |
+| File | Purpose |
 |---|---|
-| `auradb_queries.cypher` | ~60 câu truy vấn Cypher theo mã Q01–Q60, chia nhóm core/extended/heavy |
-| `collect_auradb.py` | Chạy tự động truy vấn read-only và ghi kết quả JSON/Markdown |
-| `analyze_networkx.py` | Tính PageRank, degree, density, connected components, community, clustering, approximate betweenness |
-| `inspect_hf_parquet.py` | Tải từ repo Hugging Face hoặc dùng thư mục local; đọc Parquet/ZIP và thống kê |
-| `hf_parquet_queries.sql` | SQL DuckDB tham khảo để phân tích từng bảng Parquet |
-| `sample_quality.py` | Lấy mẫu claim phân tầng theo predicate và tính precision theo nhãn do con người cung cấp |
+| `auradb_queries.cypher` | ~60 Cypher queries (`Q01`-`Q60`), grouped into core/extended/heavy |
+| `collect_auradb.py` | Runs read-only AuraDB queries and writes JSON/Markdown outputs |
+| `analyze_networkx.py` | Computes PageRank, degree, density, connected components, communities, clustering, and approximate betweenness |
+| `inspect_hf_parquet.py` | Downloads from a Hugging Face repo or reads a local directory; inspects Parquet/ZIP and prints stats |
+| `hf_parquet_queries.sql` | Reference DuckDB SQL queries for per-table Parquet analysis |
+| `sample_quality.py` | Stratified claim sampling by predicate and precision calculation from human labels |
 
-## A. Chuẩn bị trên Windows PowerShell
+## A. Setup on Windows PowerShell
 
-Nên chạy bằng môi trường Python riêng. Các lệnh bên dưới chạy tại thư mục `tools/weconomy-reports`:
+Run in a dedicated Python environment from `tools/weconomy-reports`:
 
 ```powershell
 python -m pip install neo4j networkx scipy huggingface_hub pyarrow duckdb
 ```
 
-Tạo hoặc cập nhật file `.env` tại thư mục gốc repository. Ví dụ dưới đây dùng thông tin giả; thay bằng thông tin kết nối của bạn:
+Create or update `.env` at the repository root. The example below uses placeholder credentials; replace them with your own:
 
 ```dotenv
 NEO4J_URI="neo4j+s://example-instance.databases.neo4j.io"
@@ -29,119 +29,119 @@ NEO4J_USER="neo4j"
 NEO4J_PASSWORD="example-password-change-me"
 ```
 
-`collect_auradb.py` và `analyze_networkx.py` tự tìm file `.env` gần nhất từ thư mục chứa script lên các thư mục cha. Biến môi trường đã đặt trong terminal được ưu tiên hơn giá trị trong `.env`. Có thể dùng `NEO4J_USERNAME` thay cho `NEO4J_USER`.
+`collect_auradb.py` and `analyze_networkx.py` automatically search upward from the script directory for the nearest `.env`. Terminal environment variables take precedence over `.env`. `NEO4J_USERNAME` is accepted as an alias for `NEO4J_USER`.
 
-Không ghi password thật trong báo cáo, GitHub, log hoặc gửi cho ChatGPT. Có thể cài phụ thuộc bằng `uv` nếu dự án đã dùng `uv`.
+Never commit or share real passwords in reports, GitHub, logs, or chat prompts. You can also install dependencies via `uv` if the project uses `uv`.
 
-## B. Thu thập thống kê AuraDB
+## B. Collecting AuraDB Statistics
 
-Chạy **core** trước, xem kết quả tại thư mục `reports`:
+Run **core** first and inspect outputs in `reports`:
 
 ```powershell
 python collect_auradb.py --level core --output reports
 ```
 
-Sau khi xem Q05 và Q06 để đối chiếu tên trường thực tế, chạy mở rộng:
+After checking `Q05` and `Q06` to confirm actual property names, run extended:
 
 ```powershell
 python collect_auradb.py --level extended --output extended-reports
 ```
 
-Chạy một vài câu cụ thể:
+Run a specific subset of queries:
 
 ```powershell
 python collect_auradb.py --only Q14 Q15 Q27 Q30 Q32 Q37 --output selected-reports
 ```
 
-Kết quả:
+Outputs:
 
 - `reports/auradb_results.json`
 - `reports/auradb_results.md`
 - `reports/auradb_errors.json`
 
-Lần chạy `extended` ghi ba file cùng tên vào `extended-reports/`. Ví dụ `--only` ghi vào `selected-reports/` (thư mục được tạo khi chạy). Mỗi lần chạy ghi lại các file kết quả trong thư mục `--output`, nên dùng thư mục riêng để giữ kết quả trước đó.
+Running `extended` writes three files with the same names into `extended-reports/`. `--only` writes into `selected-reports/` (created on demand). Each run overwrites files in `--output`, so use separate output directories to preserve prior runs.
 
-Câu lỗi do không có quyền hoặc không khớp schema sẽ được bỏ qua và ghi lý do. Q59 là câu trực quan hóa thủ công trong Neo4j Browser; Q60 chỉ là mẫu shortest path có chú thích. Nếu Aura có hạn chế tài nguyên, không chạy nhiều phép toán nặng cùng một lúc.
+Queries that fail due to permissions or schema mismatches are skipped with the reason logged. `Q59` is for manual visualization in Neo4j Browser; `Q60` is an annotated shortest-path template. If Aura has resource limits, avoid running multiple heavy queries concurrently.
 
-## C. Các chỉ số mạng từ NetworkX, không cần GDS trên Aura
+## C. NetworkX Metrics (No Aura GDS Required)
 
 ```powershell
 python analyze_networkx.py --output pagerank-reports
 python analyze_networkx.py --advanced --output pagerank-reports
 ```
 
-`--advanced` bổ sung trung bình hệ số gom cụm, tam giác, cộng đồng greedy-modularity, shortest path trong thành phần liên thông lớn nhất, approximate betweenness. Đồ thị được chiếu về đơn có hướng và đơn vô hướng để phân tích; số cạnh tại hai đồ thị có thể thấp hơn số relationship gốc của Aura.
+`--advanced` adds average clustering coefficient, triangles, greedy-modularity communities, shortest paths in the largest connected component, and approximate betweenness. The graph is projected to simple directed and simple undirected graphs for analysis; edge counts in those projections can be lower than Aura's raw relationship count.
 
-Kết quả: `pagerank-reports/networkx_metrics.json` và `pagerank-reports/networkx_metrics.md`. Chọn một trong hai lệnh trên; chạy `--advanced` vào cùng thư mục sẽ ghi lại kết quả cơ bản và bổ sung các chỉ số nâng cao.
+Outputs: `pagerank-reports/networkx_metrics.json` and `pagerank-reports/networkx_metrics.md`. Choose one of the two commands; running `--advanced` into the same directory overwrites the basic metrics and adds advanced ones.
 
-Các thư mục kết quả hiện tại (đường dẫn tính từ `tools/weconomy-reports/`):
+Current output directories (relative to `tools/weconomy-reports/`):
 
-| Thư mục | Nội dung |
+| Directory | Contents |
 |---|---|
-| `reports/` | Kết quả AuraDB core: `auradb_results.json`, `auradb_results.md`, `auradb_errors.json` |
-| `extended-reports/` | Kết quả AuraDB extended: ba file cùng tên như core |
-| `pagerank-reports/` | Phân tích NetworkX: `networkx_metrics.json`, `networkx_metrics.md` |
+| `reports/` | AuraDB core results: `auradb_results.json`, `auradb_results.md`, `auradb_errors.json` |
+| `extended-reports/` | AuraDB extended results: same three files as core |
+| `pagerank-reports/` | NetworkX analysis: `networkx_metrics.json`, `networkx_metrics.md` |
 
-## D. Thống kê Parquet từ Hugging Face
+## D. Parquet Statistics from Hugging Face
 
-Nếu repo private, trước tiên xác thực trên máy của bạn:
+If the repository is private, authenticate first:
 
 ```powershell
 hf auth login
 ```
 
-Nếu repo chứa Parquet và/hoặc ZIP run bundle:
+If the repo contains Parquet files and/or ZIP run bundles:
 
 ```powershell
 python inspect_hf_parquet.py --repo "OWNER/REPO" --download-to hf_snapshot --output reports
 ```
 
-Nếu đã tải run xuống máy:
+If the run is already downloaded locally:
 
 ```powershell
 python inspect_hf_parquet.py --local "F:\\Path\\To\\Weconomy\\FinalRun" --output reports
 ```
 
-Nếu có nhiều run cũ, chỉ lựa chọn một thư mục run cuối bằng `--subdir` hoặc `--local` phù hợp. Khi đọc toàn bộ HF repo, **đừng cộng số bài giữa các run chồng lấn**. Script đọc metadata Parquet, đếm dòng, danh sách cột, phân bố các trường có mặt, nguồn, ngôn ngữ, predicate và các ví dụ ngắn. Các cột nào không tồn tại sẽ tự được bỏ qua.
+If multiple old runs exist, select only the final run directory via `--subdir` or `--local`. When reading a full HF repo, **do not sum article counts across overlapping runs**. The script reads Parquet metadata, row counts, column lists, field presence distributions, sources, languages, predicates, and short samples, skipping missing columns gracefully.
 
-Kết quả: `reports/hf_parquet_summary.json` và `.md`.
+Outputs: `reports/hf_parquet_summary.json` and `.md`.
 
-Nếu muốn tự query DuckDB, dùng `hf_parquet_queries.sql`, sửa đường dẫn và xác minh field bằng `DESCRIBE`/`SELECT * LIMIT 3` trước khi chạy các phần thống kê theo cột.
+For ad-hoc DuckDB queries, use `hf_parquet_queries.sql`, update the file paths, and verify columns with `DESCRIBE`/`SELECT * LIMIT 3` before running column-level aggregations.
 
-## E. Mẫu đánh giá chính xác quan hệ
+## E. Relation Precision Sampling
 
-Sau khi có thư mục một run cuối chứa `relations.parquet`:
+Given a final run directory containing `relations.parquet`:
 
 ```powershell
 python sample_quality.py --local "F:\\Path\\To\\FinalRun" --per-predicate 15 --out reports/annotation_sample.csv
 ```
 
-Mở `annotation_sample.csv`, điền `is_correct` = 1 (đúng toàn bộ subject/predicate/object/evidence) hoặc 0 (sai) cho các hàng được kiểm tra bằng chứng. Sau đó:
+Open `annotation_sample.csv` and fill `is_correct` with `1` (subject, predicate, object, and evidence all accurate) or `0` (incorrect) for each reviewed row. Then evaluate:
 
 ```powershell
 python sample_quality.py --evaluate reports/annotation_sample.csv
 ```
 
-Script cung cấp precision theo predicate, precision chung, và khoảng tin cậy Wilson 95%. Để tính **recall/F1**, cần thêm bộ gold-standard có cả quan hệ mô hình đã bỏ sót; chỉ lấy mẫu từ các quan hệ mô hình đã trích xuất **không đủ** để tính recall.
+The script reports per-predicate precision, overall precision, and 95% Wilson confidence intervals. Computing **recall/F1** requires a separate gold-standard set that includes relations missed by the model; sampling only extracted relations is **insufficient** for recall.
 
-## F. Gửi gì để viết báo cáo?
+## F. What to Include for Reporting
 
-Ưu tiên các file sau:
+Prioritize these files:
 
 1. `reports/auradb_results.json`
 2. `pagerank-reports/networkx_metrics.json`
 3. `reports/hf_parquet_summary.json`
-4. `reports/auradb_errors.json` (nếu có lỗi, để chỉnh đúng schema)
+4. `reports/auradb_errors.json` (if any errors occurred, to align schema queries)
 
-Nếu dùng lần chạy mở rộng, gửi thêm `extended-reports/auradb_results.json` và `extended-reports/auradb_errors.json`. `reports/hf_parquet_summary.json` chỉ có sau khi chạy bước D.
+If extended queries were run, also include `extended-reports/auradb_results.json` and `extended-reports/auradb_errors.json`. `reports/hf_parquet_summary.json` is produced only after step D.
 
-Nếu đã gán nhãn thủ công, gửi thêm báo cáo precision từ `sample_quality.py` (không cần gửi credential). Ngoài ra cần **GitHub URL**, danh sách thành viên và nhiệm vụ thật, và xác nhận run/dataset nào được dùng để ghi số liệu cuối cùng.
+If manual annotation was completed, include the precision report from `sample_quality.py` (without credentials). Also include the **GitHub URL**, contributor list with actual tasks, and confirmation of which run/dataset produced the final numbers.
 
-## G. Thang đánh giá/diễn giải
+## G. Interpretation Guidelines
 
-- `COUNT(*)` của mối quan hệ Neo4j là số **edge thực tế**, không phải số predicate hay số claim trong Parquet.
-- `relations.parquet` theo mô tả Codex lưu các **claim có bằng chứng**; export JSONL có thể tách `claims.jsonl` và `relations.jsonl`, không được coi là cùng mức tổng hợp.
-- Chỉ tiêu cấu hình 2.000 node, 5.000 quan hệ, 11 loại quan hệ **không phải kết quả**, cần so với đếm thực tế; schema có 19 predicate ràng buộc kiểu, nhưng không có nghĩa cả 19 đều xuất hiện.
-- Độ chính xác >90% cần gán nhãn độc lập và công bố cách lấy mẫu, cỡ mẫu, số đúng/sai, cách tính.
-- Dữ liệu thu thập hiện mô tả là báo chí Việt/Anh; **không tự ghi là đã crawl Wikipedia** nếu chưa có module và bằng chứng thu thập.
-- Chỉ số NetworkX của đồ thị đơn vô hướng là một **phép chiếu**; không gán nhầm thành đặc tính trực tiếp của đồ thị có hướng đa cạnh trong Neo4j.
+- Neo4j `COUNT(*)` over relationships counts **actual edges**, not predicates or Parquet claims.
+- `relations.parquet` stores **evidenced claims**; JSONL exports may split `claims.jsonl` and `relations.jsonl`, which should not be treated as the same aggregation level.
+- Configuration targets (2,000 nodes, 5,000 relations, 11 relation types) are **not measured results**; compare against actual counts. Having 19 typed predicates in the schema does not imply all 19 appear in the data.
+- Claiming >90% precision requires independent labeling and reporting the sampling method, sample size, correct/incorrect counts, and formula.
+- The collected corpus is Vietnamese/English news; **do not claim Wikipedia crawling** unless a module and collection evidence exist.
+- NetworkX metrics on a simple undirected graph are a **projection**; do not attribute them directly to the directed multigraph in Neo4j.

@@ -1,9 +1,11 @@
 "use client";
 
+import { useLanguage } from "@/components/language-provider";
 import { useAui, useAuiState } from "@assistant-ui/react";
 import { useAttachmentSrc } from "@/hooks/use-attachment-src";
 
 export function useAttachmentState() {
+  const { t } = useLanguage();
   const aui = useAui();
   const isComposer = aui.attachment.source !== "message";
   const src = useAttachmentSrc();
@@ -14,11 +16,11 @@ export function useAttachmentState() {
     const type = s.attachment.type;
     switch (type) {
       case "image":
-        return "Image";
+        return t("Hình ảnh", "Image");
       case "document":
-        return "Document";
+        return t("Tài liệu", "Document");
       case "file":
-        return "File";
+        return t("Tệp", "File");
       default:
         return type;
     }
@@ -42,7 +44,7 @@ export function useAttachmentState() {
   const errorMessage = useAuiState((s) =>
     s.attachment.status.type === "incomplete" &&
     s.attachment.status.reason === "error"
-      ? (s.attachment.status.message ?? "Upload failed")
+      ? (s.attachment.status.message ?? t("Tải lên thất bại", "Upload failed"))
       : undefined,
   );
 
