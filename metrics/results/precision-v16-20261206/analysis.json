@@ -1,0 +1,78 @@
+{
+  "release": "v16-global-business-only-20201112",
+  "computed_on": "2026-12-06",
+  "review_kind": "AI screening",
+  "policy": "Uncertain is counted as non-correct. Reuse unchanged v15 random-sample AI labels and review all new rows. Review the retained IFC node again because its source context changed.",
+  "interval": "Wilson for the retained v15 subset, mapped to v16 using exact population weights and the census verdicts for new rows. Sampling uncertainty only, excludes reviewer and shared-source errors.",
+  "snapshot": {
+    "aura_graph_sha256": "5c7ede32d756e054911e13f6271d1aa1d90daef69c3c4b641490d4599a8c8752",
+    "public_manifest_sha256": "fa771edc11eb02259123fd5e10193b1459559e69aac76d53c8d19fd258b1bf29",
+    "private_evidence_file_sha256": {
+      "articles.jsonl": "0689c1975818dfc22a0231474a909d2535b8a3347d4ef04a33e61078e23f61c9",
+      "claims.jsonl": "b8d71363396af916d35fb06fcc0125021f57c854dddf656f6535a858efdcce77"
+    },
+    "prior_sample_manifest_sha256": "42d7aef3fcb7748527d6d8be0b4fb7d69153109ed99ea08c912bc240bb01c568"
+  },
+  "verified_graph_checks": {
+    "nodes": 2606,
+    "relationships": 5001,
+    "claims_with_valid_evidence_offsets": 5314,
+    "unique_relation_ids": 5001
+  },
+  "edges": {
+    "retained_population": 4929,
+    "retained_sample": 242,
+    "retained_verdicts": {
+      "correct": 221,
+      "incorrect": 15,
+      "uncertain": 6
+    },
+    "retained_correct_share": 0.9132231404958677,
+    "retained_wilson95": [
+      0.8709884989384757,
+      0.9425434663595047
+    ],
+    "old_sample_removed": 8,
+    "new_population": 72,
+    "new_verdicts": {
+      "correct": 71,
+      "incorrect": 1,
+      "uncertain": 0
+    },
+    "new_correct_share": 0.9861111111111112,
+    "ai_screen_estimate": 0.914272517397347,
+    "ai_screen_interval95_sampling_only": [
+      0.872645933066936,
+      0.9431707149942009
+    ],
+    "human_precision": null
+  },
+  "nodes": {
+    "retained_population": 2540,
+    "retained_sample": 240,
+    "retained_verdicts": {
+      "correct": 226,
+      "incorrect": 13,
+      "uncertain": 1
+    },
+    "retained_correct_share": 0.9416666666666667,
+    "retained_wilson95": [
+      0.9044789797630134,
+      0.9649378875803767
+    ],
+    "old_sample_removed": 10,
+    "new_population": 66,
+    "new_verdicts": {
+      "correct": 66,
+      "incorrect": 0,
+      "uncertain": 0
+    },
+    "new_correct_share": 1.0,
+    "ai_screen_estimate": 0.9431440266052699,
+    "ai_screen_interval95_sampling_only": [
+      0.90689816139603,
+      0.9658258766132605
+    ],
+    "human_precision": null
+  }
+}

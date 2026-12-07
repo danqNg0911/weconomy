@@ -1,0 +1,79 @@
+{
+  "kind": "nodes",
+  "reviewer_kind": "ai",
+  "export": "D:\\Project\\weconomy\\data\\normalized\\international-business-v15-manual-20261112-global-business-only",
+  "local_snapshot": {
+    "path": "public-data/v15-global-business-only-20261112",
+    "graph_sha256": "5388d21d1f4d448d991ccd06f01f56d032e769e9270cc34df2eda96ba295faa3",
+    "file_sha256": {
+      "articles.jsonl": "2d9cae6ba2f6889c2774015b34a69cbeed7d2c2f9abb46d04a8f57c1ef51ab8b",
+      "claims.jsonl": "c8f727960a2eee2a08f062399596a02833ae31fa3739db5454d23d4ec7de739f",
+      "entities.jsonl": "d0af17d6747ad45058dc71e044cea8ab3aaa68aaba163dc6fd4da68510ea4135",
+      "relations.jsonl": "a3be5286d0aacfaf74b7711d28e542308927efc1cf088de3b077d7de1f088574"
+    }
+  },
+  "selection": "simple_random_without_replacement_per_population",
+  "seed": 20261127,
+  "source_population_size": 2664,
+  "sample_size": 250,
+  "valid_labels": 250,
+  "sample_coverage": 1.0,
+  "full_sample_complete": true,
+  "verdicts": {
+    "correct": 236,
+    "incorrect": 13,
+    "uncertain": 1
+  },
+  "unknown_task_ids": [],
+  "duplicate_task_ids": [],
+  "missing_task_count": 0,
+  "incomplete_task_count": 0,
+  "estimated_precision": null,
+  "wilson_95_interval": [
+    0.908209279267056,
+    0.966352350780989
+  ],
+  "interpretation": "The interval covers sampling variation in AI verdicts; it does not account for AI judging errors.",
+  "ai_correct_share": 0.944,
+  "comparison_to_prior_ai_review": {
+    "agreement": 0.96,
+    "cohen_kappa": 0.5300751879699243,
+    "table": {
+      "correct": {
+        "correct": 235,
+        "incorrect": 0,
+        "uncertain": 1
+      },
+      "incorrect": {
+        "correct": 6,
+        "incorrect": 5,
+        "uncertain": 2
+      },
+      "uncertain": {
+        "correct": 1,
+        "incorrect": 0,
+        "uncertain": 0
+      }
+    }
+  },
+  "groups": {
+    "ASSET": {
+      "correct": 1
+    },
+    "GOV": {
+      "correct": 9
+    },
+    "ORG": {
+      "incorrect": 9,
+      "correct": 168,
+      "uncertain": 1
+    },
+    "PERSON": {
+      "correct": 51,
+      "incorrect": 4
+    },
+    "PROJECT": {
+      "correct": 7
+    }
+  }
+}

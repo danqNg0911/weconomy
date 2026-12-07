@@ -339,3 +339,48 @@ def _context_export(tmp_path, text, names, language="en"):
     aliases.write_text("[]", encoding="utf-8")
     output = tmp_path / "verified"
     return filter_domain_export(source, output, aliases_path=aliases), output
+
+
+def test_document_acronym_aliases_relaxed_without_keyword_list_and_preserves_type():
+    from weconomy.entity_quality import document_acronym_aliases
+
+    text = ("Artificial Intelligence Underwriting Company (AIUC) partnered with "
+            "State Bank of Vietnam (SBV). AIUC and SBV later commented.")
+    known = {
+        "artificial intelligence underwriting company": ["aiuc_full"],
+        "aiuc": ["aiuc_short"],
+        "state bank of vietnam": ["sbv_full"],
+        "sbv": ["sbv_short"],
+    }
+    types = {"aiuc_full": "ORG", "aiuc_short": "ORG", "sbv_full": "GOV", "sbv_short": "ORG"}
+    assert document_acronym_aliases(text, known, types) == {
+        "aiuc_short": "aiuc_full",
+        "sbv_short": "sbv_full",
+    }
+
+
+def test_document_acronym_aliases_abstains_on_competing_meanings():
+    from weconomy.entity_quality import document_acronym_aliases
+
+    text = "Standard Chartered Bank (SCB) and Saigon Commercial Bank (SCB) both attended."
+    known = {
+        "standard chartered bank": ["scb_1"],
+        "saigon commercial bank": ["scb_2"],
+        "scb": ["scb_short"],
+    }
+    types = {"scb_1": "ORG", "scb_2": "ORG", "scb_short": "ORG"}
+    assert document_acronym_aliases(text, known, types) == {}
+
+
+def test_explicit_acronym_precedes_suffix_expansion(tmp_path):
+    _, output = _context_export(
+        tmp_path,
+        "Alpha Beta Capital Company (ABCC) acquired GitHub. ABCC Materials also commented.",
+        [("Alpha Beta Capital Company", "ORG"), ("ABCC", "ORG"),
+         ("GitHub", "ORG"), ("ABCC Materials", "ORG")],
+    )
+    resolutions = [json.loads(line) for line in
+                   (output / "audit/name_resolutions.jsonl").read_text("utf-8").splitlines() if line]
+    assert {r["short_name"]: r["full_name"] for r in resolutions} == {
+        "ABCC": "Alpha Beta Capital Company",
+    }

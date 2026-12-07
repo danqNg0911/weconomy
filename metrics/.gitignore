@@ -1,0 +1,26 @@
+# Intermediate snapshots while a full-population review is in progress.
+results/*-progress-*.json
+
+# Temporary runtime link used to build review workbooks.
+node_modules/
+
+# Generated review packets contain article evidence; keep manifests and rubrics.
+/samples/**/*.jsonl
+/reviews/**/*.jsonl
+/reviews/**/*.xlsx
+
+# Keep the compact final labels for the current 500-item AI review.
+!/reviews/human-gold-500/ai-review/*.jsonl
+
+# Superseded experiments and candidate exports; retain local copies only.
+/results/quality-enrichment-*
+/results/v15-ai-review-*
+/results/v15-strict-candidate-*
+/results/social-network-analysis-aura-20261124/
+/results/social-network-analysis-v15-20261124/
+
+# Empty human-score outputs are not measured results. Publish after annotation.
+/results/human-gold*.json
+
+# Detailed case ledgers duplicate evidence held in the private review bundle.
+/results/*-noncorrect.jsonl
