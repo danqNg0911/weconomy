@@ -15,6 +15,7 @@ from collections import defaultdict
 
 def evaluate(path: Path):
     grouped = defaultdict(list)
+    reviewed = []
     with path.open(encoding="utf-8-sig", newline="") as f:
         for r in csv.DictReader(f):
             label = (r.get("is_correct", "") or "").strip().lower()
@@ -24,10 +25,16 @@ def evaluate(path: Path):
                 v = 0
             else:
                 continue
-            grouped["ALL"].append(v)
+            reviewed.append(v)
             grouped[r.get("predicate", "UNKNOWN")].append(v)
-    print("label / n / correct / precision / Wilson 95% CI")
-    for name, labels in sorted(grouped.items(), key=lambda kv: (kv[0] != "ALL", kv[0])):
+    if reviewed:
+        correct = sum(reviewed)
+        print(
+            f"Reviewed sample (all predicates): n={len(reviewed)}, correct={correct}, "
+            f"precision={correct / len(reviewed):.4%}"
+        )
+    print("predicate / n / correct / precision / Wilson 95% CI")
+    for name, labels in sorted(grouped.items()):
         n = len(labels)
         if not n:
             continue

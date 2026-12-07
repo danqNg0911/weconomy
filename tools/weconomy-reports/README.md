@@ -122,7 +122,7 @@ Open `annotation_sample.csv` and fill `is_correct` with `1` (subject, predicate,
 python sample_quality.py --evaluate reports/annotation_sample.csv
 ```
 
-The script reports per-predicate precision, overall precision, and 95% Wilson confidence intervals. Computing **recall/F1** requires a separate gold-standard set that includes relations missed by the model; sampling only extracted relations is **insufficient** for recall.
+The script reports precision and a 95% Wilson confidence interval for each predicate. The `Reviewed sample (all predicates)` row reports the fraction correct among the labeled rows. Estimating precision for the full run requires weighting each predicate by its share of the claim population. Computing **recall/F1** requires a separate gold-standard set that includes relations missed by the model.
 
 ## F. What to Include for Reporting
 

@@ -99,19 +99,24 @@ def main():
             allow_patterns=["*.parquet", "*.zip", "*.json", "*.jsonl", "*.md"],
         ))
     else:
-        folder = Path(args.local).expanduser().resolve()
+        folder = Path(args.local).expanduser()
+    folder = folder.resolve()
     if not folder.is_dir():
         ap.error(f"Folder not found: {folder}")
 
-    # Extract under the chosen snapshot root to preserve the original provenance.
-    if not args.no_extract_zip:
-        safe_extract_parquet_bundles(folder, folder / "_extracted_parquet_bundles")
-
-    selected = (folder / args.subdir).resolve() if args.subdir else folder.resolve()
-    if not selected.is_dir() or not selected.is_relative_to(folder.resolve()):
+    selected = (folder / args.subdir).resolve() if args.subdir else folder
+    if not selected.is_dir() or not selected.is_relative_to(folder):
         ap.error("--subdir must be an existing directory inside the snapshot")
 
-    parquet_files = sorted(selected.rglob("*.parquet"))
+    extract_root = folder / "_extracted_parquet_bundles"
+    extracted_run = extract_root / selected.relative_to(folder)
+    if not args.no_extract_zip:
+        safe_extract_parquet_bundles(selected, extracted_run)
+
+    parquet_files = list(selected.rglob("*.parquet"))
+    if not args.no_extract_zip and selected != folder:
+        parquet_files.extend(extracted_run.rglob("*.parquet"))
+    parquet_files.sort()
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
     if not parquet_files:
