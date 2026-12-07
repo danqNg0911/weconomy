@@ -118,6 +118,88 @@ def historical_role(text, subject, object_):
                              + r"\s+(?:of|của|tại)\s+", gap, re.I))
 
 
+_ACRONYM_CONNECTORS = {"of", "the", "and", "for", "in", "on", "at", "to", "a", "an", "&", "của", "và"}
+_ACRONYM_TOKEN = re.compile(r"[A-Z0-9][A-Z0-9.&-]{1,9}")
+_VI_ORG_PREFIX_PATTERN = re.compile(
+    r"(?<!\w)(?:Hiệp hội|Phòng Thương mại|Liên đoàn|Ngân hàng|Tập đoàn|Công ty|Tổng công ty|Bộ|Ủy ban)\b[\w À-ỹ–-]{1,110}$"
+)
+
+
+def _acronym_matches(words, short):
+    significant = [w for w in words if w.casefold() not in _ACRONYM_CONNECTORS]
+    if len(significant) < 2 or not short:
+        return False
+    clean_short = short.replace(".", "").upper()
+    initials = "".join(w[0].upper() for w in significant)
+    all_initials = "".join(w[0].upper() for w in words)
+    return (clean_short in {initials, all_initials}
+            and words[0][0].upper() == clean_short[0])
+
+
+def document_acronym_aliases(text, known_ids_by_name, types):
+    """Resolve unambiguous in-document Full Name (ACRONYM) pairs without flipping entity types."""
+    if not text:
+        return {}
+    meanings = defaultdict(set)
+    bilingual_translations = {}
+    for parens in re.finditer(r"\(([^()\n]{2,150})\)", text):
+        prefix = text[max(0, parens.start() - 180):parens.start()].rstrip()
+        body = parens.group(1).strip()
+        bilingual = re.fullmatch(r"(?:tên tiếng Anh\s*:\s*)?(.+?)\s*(?:[,–—]| - )\s*([A-Z0-9]{2,10})", body)
+        translation = None
+        if bilingual:
+            full, short = bilingual.groups()
+            vn = _VI_ORG_PREFIX_PATTERN.search(prefix)
+            if not vn:
+                continue
+            translation = vn.group(0).strip()
+        elif _ACRONYM_TOKEN.fullmatch(body):
+            short = body.rstrip(".")
+            tail = re.search(r"[\w&’'-]+(?:[ \t]+[\w&’'-]+){0,17}$", prefix)
+            if not tail:
+                continue
+            words = tail.group(0).split()
+            start = next((i for i in range(len(words)) if _acronym_matches(words[i:], short)), None)
+            if start is None:
+                continue
+            if start and words[start - 1][:1].isupper() and words[start - 1] != "The":
+                continue
+            full = " ".join(words[start:])
+        else:
+            preceding = re.search(r"(?<!\w)([A-Z0-9]{2,10})$", prefix)
+            if not preceding:
+                continue
+            short, full = preceding.group(1), body
+        words = full.split()
+        if not _acronym_matches(words, short):
+            continue
+        meanings[short].add(full)
+        if translation:
+            bilingual_translations[(short, full)] = translation
+
+    result = {}
+    for short, alternatives in meanings.items():
+        if len(alternatives) != 1:
+            continue
+        full = next(iter(alternatives))
+        short_ids = [eid for eid in known_ids_by_name.get(short.casefold(), ())
+                     if types.get(eid) in {"ORG", "GOV"}]
+        full_ids = [eid for eid in known_ids_by_name.get(full.casefold(), ())
+                    if types.get(eid) in {"ORG", "GOV"}]
+        if not short_ids or not full_ids or len(short_ids) != 1 or len(full_ids) != 1:
+            continue
+        short_id, full_id = short_ids[0], full_ids[0]
+        if short_id == full_id:
+            continue
+        result[short_id] = full_id
+        translation = bilingual_translations.get((short, full))
+        if translation:
+            for trans_id in known_ids_by_name.get(translation.casefold(), ()):
+                if trans_id != full_id and types.get(trans_id) in {"ORG", "GOV"}:
+                    result[trans_id] = full_id
+    return result
+
+
 def organization_name_aliases(mentions, names):
     """Resolve a unique corporate expansion among validated ORG spans in one document."""
     ids = {row[2] for row in mentions}

@@ -1,0 +1,25 @@
+{
+  "release": "v17-global-business-only-20201112",
+  "base_release": "v16-global-business-only-20201112",
+  "base_manifest_sha256": "fa771edc11eb02259123fd5e10193b1459559e69aac76d53c8d19fd258b1bf29",
+  "ownership_policy": "Confirmed Vietnamese-controlled only; uncertain and completed foreign acquisitions retained.",
+  "counts": {
+    "entities": 2603,
+    "nodes": 2603,
+    "relations": 5000,
+    "claims": 5314,
+    "articles": 867,
+    "isolated_entities": 0,
+    "relation_types": 45
+  },
+  "changed_claims": 3,
+  "method": "document_acronym_aliases on retained v16 claims; keep original evidence IDs",
+  "file_sha256": {
+    "articles.jsonl": "84092f831d6056df5a4355ee5e4aa0a11b46a6285fa0a29ae0f254914cda194b",
+    "claims.jsonl": "3bf9754a5a11bf6fcffb29d077f7feec264d682e4db02c1bf5529994992833d1",
+    "entities.jsonl": "de007b06cb37f6d1d75f3c00307ddb87997e821d5cab2fec0cf6bbef3158c7f2",
+    "relations.jsonl": "9891679cb6c7d6cb82b459ec4ba3e6e1d3683811cda5c8a1b34b85f8c951b79b"
+  },
+  "source_export": "international-business-v17-document-acronyms",
+  "source_manifest_sha256": "7da32963fb2d2b5c6d9de957fae70cfd9e8e4142718fb07cf03353079c5a9d92"
+}

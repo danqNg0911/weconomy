@@ -1,0 +1,33 @@
+{
+  "release": "v17-global-business-only-20201112",
+  "method": "Paired check of original v16 random sample; retained item IDs, assertions, original AI labels and evidence revalidated on v17. Not an independent new sample.",
+  "original_seed": 20261206,
+  "source_manifest_sha256": "1f61fb5d01a8a75bd14c817e39aa0b5f5ac64fdf918d4f138962c26e4c314098",
+  "results": {
+    "edges": {
+      "n": 250,
+      "counts": {
+        "correct": 239,
+        "incorrect": 11
+      },
+      "correct_share": 0.956,
+      "wilson_95": [
+        0.9229422290276481,
+        0.9752562018325064
+      ]
+    },
+    "nodes": {
+      "n": 250,
+      "counts": {
+        "correct": 240,
+        "incorrect": 7,
+        "uncertain": 3
+      },
+      "correct_share": 0.96,
+      "wilson_95": [
+        0.9279472764187334,
+        0.9781300880454574
+      ]
+    }
+  }
+}

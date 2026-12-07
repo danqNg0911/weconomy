@@ -1,0 +1,29 @@
+{
+  "kind": "nodes",
+  "reviewer_kind": "ai",
+  "export": "public-data/v17-global-business-only-20201112",
+  "local_snapshot": null,
+  "selection": "simple random without replacement; sorted stable IDs; random.Random.sample edges then nodes",
+  "seed": 20261207,
+  "source_population_size": 2603,
+  "sample_size": 250,
+  "valid_labels": 250,
+  "sample_coverage": 1.0,
+  "full_sample_complete": true,
+  "verdicts": {
+    "correct": 240,
+    "incorrect": 8,
+    "uncertain": 2
+  },
+  "unknown_task_ids": [],
+  "duplicate_task_ids": [],
+  "missing_task_count": 0,
+  "incomplete_task_count": 0,
+  "estimated_precision": null,
+  "wilson_95_interval": [
+    0.9279472764187334,
+    0.9781300880454574
+  ],
+  "interpretation": "The interval covers sampling variation in AI verdicts; it does not account for AI judging errors.",
+  "ai_correct_share": 0.96
+}
