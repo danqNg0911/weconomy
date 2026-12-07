@@ -1,7 +1,8 @@
-"""Read-only network analysis of the graph currently loaded in Neo4j AuraDB."""
+"""Analyze a public graph export, optionally comparing it with live AuraDB."""
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -17,8 +18,8 @@ from neo4j import GraphDatabase, READ_ACCESS
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "public-data" / "v15-global-business-only-20261112"
-OUT = ROOT / "metrics" / "results" / "social-network-analysis-aura-20261125"
+DATA = ROOT / "public-data" / "v17-global-business-only-20201112"
+OUT = ROOT / "metrics" / "results" / "social-network-analysis-public-v17"
 SYMMETRIC = {"CO_INVESTED_WITH", "CO_FINANCED_WITH", "COMPETES_WITH", "MERGED_WITH", "PARTNERED_WITH"}
 NULL_REPLICATES = 5
 SWAP_ATTEMPTS_PER_EDGE = 10
@@ -91,12 +92,36 @@ def read_aura_graph():
     return database, entities, relations
 
 
+def graph_fingerprint(entities, relations) -> str:
+    rows = [
+        *sorted(entities, key=lambda row: row["entity_id"]),
+        *sorted(relations, key=lambda row: (row["subject_id"], row["predicate"], row["object_id"], row["relation_id"])),
+    ]
+    payload = "\n".join(json.dumps(row, ensure_ascii=False, sort_keys=True) for row in rows)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
 def main() -> None:
-    database, aura_entity_rows, relations = read_aura_graph()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", type=Path, default=DATA, help="Public graph export directory")
+    parser.add_argument("--out", type=Path, default=OUT, help="Analysis output directory")
+    parser.add_argument("--aura", action="store_true", help="Analyze live AuraDB and compare against --data")
+    args = parser.parse_args()
+    if args.aura and args.out == OUT:
+        args.out = OUT.with_name("social-network-analysis-aura-v17")
+    export_entities = {row["entity_id"]: row for row in read_jsonl(args.data / "entities.jsonl")}
+    export_relations = list(read_jsonl(args.data / "relations.jsonl"))
+    export_manifest = json.loads((args.data / "manifest.json").read_text(encoding="utf-8"))
+    release = export_manifest["release"]
+    source_label = "Neo4j AuraDB read-only snapshot" if args.aura else f"Local public-data export {release}"
+    if args.aura:
+        database, entity_rows, relations = read_aura_graph()
+    else:
+        database, entity_rows, relations = None, list(export_entities.values()), export_relations
     entities = {
         row["entity_id"]: {"name": row.get("name") or row["entity_id"],
                            "entity_type": row.get("entity_type") or ""}
-        for row in aura_entity_rows if row.get("entity_id")
+        for row in entity_rows if row.get("entity_id")
     }
     graph = nx.Graph()
     directed = nx.DiGraph()
@@ -171,9 +196,6 @@ def main() -> None:
             "top_pagerank_nodes": [node_summary(node) | {"pagerank": pagerank[node]} for node in leaders],
         })
 
-    export_entities = {row["entity_id"]: row for row in read_jsonl(DATA / "entities.jsonl")}
-    export_relations = list(read_jsonl(DATA / "relations.jsonl"))
-    export_manifest = json.loads((DATA / "manifest.json").read_text(encoding="utf-8"))
     source_counts = export_manifest.get("source_counts", {})
     export_ids = set(export_entities)
     export_triples = {
@@ -184,18 +206,12 @@ def main() -> None:
         endpoint for row in export_relations for endpoint in (row["subject_id"], row["object_id"])
     }
     aura_ids = set(entities)
-    aura_entities_by_id = {row["entity_id"]: row for row in aura_entity_rows}
+    aura_entities_by_id = {row["entity_id"]: row for row in entity_rows}
     metadata_mismatches = sum(
         export_entities[node] != aura_entities_by_id[node] for node in aura_ids & export_ids
     )
-    aura_rows = [
-        *sorted(aura_entity_rows, key=lambda row: row["entity_id"]),
-        *sorted(relations, key=lambda row: (row["subject_id"], row["predicate"], row["object_id"], row["relation_id"])),
-    ]
-    fingerprint_source = "\n".join(
-        json.dumps(row, ensure_ascii=False, sort_keys=True) for row in aura_rows
-    )
-    data_fingerprint = hashlib.sha256(fingerprint_source.encode("utf-8")).hexdigest()
+    data_fingerprint = graph_fingerprint(entity_rows, relations)
+    public_fingerprint = graph_fingerprint(export_entities.values(), export_relations) if args.aura else data_fingerprint
     connected_pair_fraction = (
         sum(size * (size - 1) for size in map(len, components)) / (len(graph) * (len(graph) - 1))
         if len(graph) > 1 else 0
@@ -203,15 +219,17 @@ def main() -> None:
 
     result = {
         "generated_on": date.today().isoformat(),
-        "source": "Neo4j AuraDB read-only snapshot",
+        "source": source_label,
+        "release": release,
+        "graph_sha256": data_fingerprint,
         "source_database": database,
-        "aura_graph_sha256": data_fingerprint,
+        **({"aura_graph_sha256": data_fingerprint} if args.aura else {}),
         "method": {
-            "undirected_projection": "one unweighted edge per unique entity pair; Aura Entity nodes retained",
+            "undirected_projection": "one unweighted edge per unique entity pair; all entity nodes retained",
             "directed_pagerank": "one unweighted edge per ordered pair; schema-symmetric predicates mirrored",
             "pagerank_alpha": 0.85,
             "communities": "Louvain on largest connected component; seed=20261124",
-            "core": "k-core on Aura Entity nodes",
+            "core": "k-core on all entity nodes",
             "small_world": "sigma ratio against connected degree-preserving double-edge-swap null graphs",
             "small_world_null_replicates": NULL_REPLICATES,
             "small_world_swap_attempts_per_graph": swap_attempts,
@@ -220,7 +238,7 @@ def main() -> None:
             "small_world_nulls_preserve_degree_sequence": True,
             "small_world_nulls_are_connected": True,
         },
-        "comparison_to_public_v15": {
+        **({"comparison_to_public": {
             "public_projection_entity_rows": len(export_ids), "aura_entity_nodes": len(aura_ids),
             "source_normalized_export_entity_rows": source_counts.get("entity_rows", len(export_ids)),
             "source_isolated_entities_omitted": source_counts.get("isolated_entities_omitted", 0),
@@ -228,13 +246,11 @@ def main() -> None:
             "aura_entity_ids_equal_relation_endpoint_ids": aura_ids == export_endpoints,
             "entity_property_mismatches": metadata_mismatches,
             "export_relation_rows": len(export_relations), "aura_relation_rows": len(relations),
-            "full_graph_fingerprint_matches_public_manifest": (
-                data_fingerprint == export_manifest.get("aura_snapshot", {}).get("graph_sha256")
-            ),
+            "full_graph_fingerprint_matches_public_data": data_fingerprint == public_fingerprint,
             "unique_relation_triples_equal": export_triples == aura_triples,
             "missing_aura_relation_triples": len(export_triples - aura_triples),
             "extra_aura_relation_triples": len(aura_triples - export_triples),
-        },
+        }} if args.aura else {}),
         "graph": {
             "entity_nodes": len(graph), "raw_relationships": len(relations),
             "unique_undirected_edges": graph.number_of_edges(),
@@ -269,28 +285,29 @@ def main() -> None:
         "caveats": [
             "A finite all-pairs average is undefined for this disconnected graph; the reported whole-network average covers reachable pairs only, and the standard small-world comparison uses the largest component.",
             "The small-world sigma uses connected degree-preserving null graphs; only five randomizations are used, so report the replicate ranges and treat sigma as a structural comparison, not a significance test.",
-            f"CO_INVESTED_WITH is the largest predicate group ({predicate_counts['CO_INVESTED_WITH']}/{len(relations)} Aura relationships).",
+            f"{predicate_counts.most_common(1)[0][0]} is the largest predicate group ({predicate_counts.most_common(1)[0][1]}/{len(relations)} relationships).",
             "PageRank and community/core results describe graph structure; they do not validate extraction precision.",
         ],
     }
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "analysis.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "analysis.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     core_top = result["core"]["maximum_core_nodes"][:20]
     report = [
-        "# Social network analysis — Neo4j AuraDB",
+        "# Social network analysis",
         "",
         f"Generated: {result['generated_on']}  ",
-        "Source: live, read-only AuraDB graph snapshot.",
+        f"Data source — {source_label}.",
         "",
-        "## AuraDB versus public v15",
-        "",
-        f"- AuraDB has {len(aura_ids):,} Entity nodes and {len(relations):,} relationships. The public graph projection has {len(export_ids):,} entities; the source normalized export had {source_counts.get('entity_rows', len(export_ids)):,} entity rows.",
-        f"- Aura node IDs equal the public projection and its {len(export_endpoints):,} relation endpoint IDs. The projection omits {source_counts.get('isolated_entities_omitted', 0):,} source-export isolates to match AuraDB.",
-        f"- Relation triples match: **{export_triples == aura_triples}** ({len(export_triples):,} unique triples); full entity property mismatches: {metadata_mismatches}.",
-        f"- Full Aura graph property fingerprint matches the public manifest: **{data_fingerprint == export_manifest.get('aura_snapshot', {}).get('graph_sha256')}**.",
-        "",
-        "## Network analysis on AuraDB",
+        *([
+            f"## AuraDB versus {release}", "",
+            f"- AuraDB graph has {len(aura_ids):,} nodes and {len(relations):,} relationships.",
+            f"- Reference graph has {len(export_ids):,} nodes and {len(export_relations):,} relationships.",
+            f"- Node IDs match: {aura_ids == export_ids}. Relation triples match: {export_triples == aura_triples}. Entity property mismatches: {metadata_mismatches}.",
+            f"- Full graph property fingerprints match: **{data_fingerprint == public_fingerprint}**.",
+            "",
+        ] if args.aura else []),
+        "## Network analysis",
         "",
         f"- Graph: {len(graph):,} nodes, {graph.number_of_edges():,} unique undirected pairs, {len(components):,} components, {nx.number_of_isolates(graph):,} isolates.",
         f"- Largest component: {lcc.number_of_nodes():,} nodes ({lcc.number_of_nodes()/len(graph):.1%}); connected-pair coverage: {connected_pair_fraction:.1%}.",
@@ -320,15 +337,17 @@ def main() -> None:
     report += [
         "", "## Interpretation", "",
         f"- The degree-preserving sigma ({sigma:.3f}) {'supports' if sigma > 1 else 'does not support'} the small-world criterion on the largest component; five connected null graphs were used, so their ranges should be reported and the comparison is not a significance test.",
-        "- AuraDB is the analysis source. It contains the same 5,046 relation triples as public v15 and excludes the 153 isolated export entities.",
         "- PageRank, communities, and core are structural measures, not a validation of relation precision.",
-        "", "## Reproduction", "", "```powershell", ".\\metrics\\run_social_network_analysis.ps1", "```", "",
-        "The JSON includes a SHA-256 fingerprint of all Aura Entity and relationship properties for snapshot tracking.", "",
+        "", "## Reproduction", "", "```powershell",
+        f'uv run --no-sync python metrics/analyze_social_network.py --data "{args.data}" --out "{args.out}"'
+        + (" --aura" if args.aura else ""),
+        "```", "",
+        "The JSON includes a SHA-256 fingerprint of all entity and relationship properties for snapshot tracking.", "",
     ]
-    (OUT / "report.md").write_text("\n".join(report), encoding="utf-8")
-    print(f"Wrote {OUT / 'report.md'} and {OUT / 'analysis.json'}")
+    (args.out / "report.md").write_text("\n".join(report), encoding="utf-8")
+    print(f"Wrote {args.out / 'report.md'} and {args.out / 'analysis.json'}")
     print(
-        f"Aura nodes={len(graph)}; relationships={len(relations)}; LCC={len(lcc)} ({len(lcc)/len(graph):.1%}); "
+        f"Nodes={len(graph)}; relationships={len(relations)}; LCC={len(lcc)} ({len(lcc)/len(graph):.1%}); "
         f"path={average_path:.3f}; sigma={sigma:.3f}; communities={len(communities)}; "
         f"max_core=k{maximum_core} ({len(maximum_core_nodes)} nodes)"
     )

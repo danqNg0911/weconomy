@@ -9,6 +9,7 @@ import pyarrow.parquet as pq
 import yaml
 
 from .entity_quality import (
+    document_acronym_aliases,
     entity_name_issue,
     government_aliases,
     historical_role,
@@ -295,6 +296,15 @@ def filter_domain_export(source: Path, output: Path, *, aliases_path=Path("confi
     unresolved_contexts = defaultdict(set)
     context_entity_ids = set()
     x_org_ids = {entity_id for entity_id, name in entity_names.items() if name == "X" and types[entity_id] == "ORG"}
+    known_ids_by_name = defaultdict(list)
+    for entity_id, name in entity_names.items():
+        if not name_issues[entity_id]:
+            known_ids_by_name[normalize(name).casefold()].append(entity_id)
+    for document_id, article in article_by_id.items():
+        body = article.get("text", "")
+        acronym_map = document_acronym_aliases(body, known_ids_by_name, types)
+        if acronym_map:
+            document_aliases.setdefault(document_id, {}).update(acronym_map)
     for document_id, recorded in recorded_mentions.items():
         body = article_by_id[document_id].get("text", "")
         local = []
@@ -303,7 +313,9 @@ def filter_domain_export(source: Path, output: Path, *, aliases_path=Path("confi
             if (types.get(entity_id) == "ORG" and not name_issues[entity_id]
                     and body[mention["start"]:mention["end"]] == mention["surface"]):
                 local.append((mention["start"], mention["end"], entity_id))
-        document_aliases[document_id] = organization_name_aliases(local, entity_names)
+        aliases_for_doc = document_aliases.setdefault(document_id, {})
+        for short_id, full_id in organization_name_aliases(local, entity_names).items():
+            aliases_for_doc.setdefault(short_id, full_id)
         governments = government_aliases(body)
         for mention in recorded:
             contextual = governments.get(normalize(mention["surface"]).casefold())

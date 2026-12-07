@@ -20,7 +20,7 @@ $env:PYTHONHASHSEED = '20261124'
 try {
     Push-Location $repoRoot
     try {
-        & uv run --no-sync python metrics/analyze_social_network.py
+        & uv run --no-sync python metrics/analyze_social_network.py --aura
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
     finally {
