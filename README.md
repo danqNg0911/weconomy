@@ -6,6 +6,8 @@ Weconomy is a chatbot for exploring international business relationships extract
 
 *Example conversation built from three investment relationships in the graph export and cross-checked against [TechCrunch's article on C2i](https://techcrunch.com/2026/02/15/as-ai-data-centers-hit-power-limits-peak-xv-backs-indian-startup-c2i-to-fix-the-bottleneck/). Screenshot from a local run.*
 
+All data parquet: [weconomy235/weconomy](https://huggingface.co/buckets/weconomy235/weconomy)
+
 ## Running the Chatbot
 
 Follow the [chatbot setup guide](apps/chatbot/README.md#1-setup-and-running) to start FastAPI and Next.js, then open [localhost:3000](http://localhost:3000). `mock` mode lets you preview the UI and store conversations on SQLite. To query real data, configure an LLM provider, connect Neo4j, and build the evidence index from the dataset matching your graph.
