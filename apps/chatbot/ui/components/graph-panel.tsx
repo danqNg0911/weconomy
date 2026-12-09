@@ -204,6 +204,7 @@ export function GraphPanel({
             <Button
               variant="outline"
               size="sm"
+              className="hidden"
               disabled={loading}
               onClick={loadSample}
             >
