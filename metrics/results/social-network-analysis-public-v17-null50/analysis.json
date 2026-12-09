@@ -1,0 +1,1516 @@
+{
+  "generated_on": "2026-12-09",
+  "source": "Local public-data export v17-global-business-only-20201112",
+  "release": "v17-global-business-only-20201112",
+  "graph_sha256": "b32bd72b8ac491f472c3ece78b316bf00f640df41ed2686d9e7ab8a8fff0579e",
+  "source_database": null,
+  "method": {
+    "undirected_projection": "one unweighted edge per unique entity pair; all entity nodes retained",
+    "directed_pagerank": "one unweighted edge per ordered pair; schema-symmetric predicates mirrored",
+    "pagerank_alpha": 0.85,
+    "communities": "Louvain on largest connected component; seed=20261124",
+    "core": "k-core on all entity nodes",
+    "small_world": "sigma ratio against connected degree-preserving double-edge-swap null graphs",
+    "small_world_null_replicates": 50,
+    "small_world_swap_attempts_per_graph": 34760,
+    "small_world_successful_swaps": [
+      26421,
+      26338,
+      26352,
+      26515,
+      26457,
+      26505,
+      26367,
+      26405,
+      26390,
+      26111,
+      26375,
+      26489,
+      26376,
+      26527,
+      26365,
+      26333,
+      26511,
+      26383,
+      26485,
+      26344,
+      26365,
+      26503,
+      26465,
+      26565,
+      26518,
+      26320,
+      26415,
+      26347,
+      26548,
+      26456,
+      26632,
+      26307,
+      26421,
+      26091,
+      26322,
+      26537,
+      26501,
+      26393,
+      26342,
+      26391,
+      26285,
+      26380,
+      26320,
+      26482,
+      26399,
+      26481,
+      26494,
+      26576,
+      26487,
+      26416
+    ],
+    "small_world_null_seeds": [
+      20261125,
+      20261126,
+      20261127,
+      20261128,
+      20261129,
+      20261130,
+      20261131,
+      20261132,
+      20261133,
+      20261134,
+      20261135,
+      20261136,
+      20261137,
+      20261138,
+      20261139,
+      20261140,
+      20261141,
+      20261142,
+      20261143,
+      20261144,
+      20261145,
+      20261146,
+      20261147,
+      20261148,
+      20261149,
+      20261150,
+      20261151,
+      20261152,
+      20261153,
+      20261154,
+      20261155,
+      20261156,
+      20261157,
+      20261158,
+      20261159,
+      20261160,
+      20261161,
+      20261162,
+      20261163,
+      20261164,
+      20261165,
+      20261166,
+      20261167,
+      20261168,
+      20261169,
+      20261170,
+      20261171,
+      20261172,
+      20261173,
+      20261174
+    ],
+    "small_world_nulls_preserve_degree_sequence": true,
+    "small_world_nulls_are_connected": true
+  },
+  "graph": {
+    "entity_nodes": 2603,
+    "raw_relationships": 5000,
+    "unique_undirected_edges": 4835,
+    "unique_directed_edges_after_symmetry": 7354,
+    "predicate_counts_top_15": [
+      [
+        "CO_INVESTED_WITH",
+        2160
+      ],
+      [
+        "INVESTED_IN",
+        1359
+      ],
+      [
+        "FOUNDED",
+        368
+      ],
+      [
+        "CO_FINANCED_WITH",
+        243
+      ],
+      [
+        "CEO_OF",
+        218
+      ],
+      [
+        "ACQUIRED",
+        151
+      ],
+      [
+        "PARTNERED_WITH",
+        90
+      ],
+      [
+        "COOPERATES_WITH",
+        81
+      ],
+      [
+        "MEMBER_OF",
+        31
+      ],
+      [
+        "SUBSIDIARY_OF",
+        30
+      ],
+      [
+        "PART_OF",
+        27
+      ],
+      [
+        "AGREED_TO_ACQUIRE",
+        26
+      ],
+      [
+        "DEVELOPS",
+        25
+      ],
+      [
+        "SUPPLIES_TO",
+        21
+      ],
+      [
+        "OWNS_STAKE_IN",
+        15
+      ]
+    ],
+    "component_count": 435,
+    "isolates": 0,
+    "largest_component_nodes": 1315,
+    "largest_component_edges": 3476,
+    "largest_component_fraction": 0.5051863234729159,
+    "connected_pair_fraction": 0.25603166452237014,
+    "average_shortest_path_all_reachable_pairs": 4.938175565018015,
+    "average_shortest_path_largest_component": 4.9492508290362345,
+    "average_clustering_largest_component": 0.30642999242165303,
+    "transitivity_largest_component": 0.32693889170040485,
+    "small_world_null_average_clustering": 0.025487058257141617,
+    "small_world_null_clustering_sd": 0.00200421023089833,
+    "small_world_null_clustering_range": [
+      0.02154530942489631,
+      0.030052895462060962
+    ],
+    "small_world_clustering_ratio": 12.022964334685021,
+    "small_world_null_average_shortest_path": 3.8169988020209384,
+    "small_world_null_path_sd": 0.017059556879141655,
+    "small_world_null_path_range": [
+      3.7824088060142023,
+      3.8522550364312957
+    ],
+    "small_world_path_ratio": 1.296634105940986,
+    "small_world_sigma": 9.27244183968135,
+    "small_world_sigma_gt_1": true
+  },
+  "small_world_null_runs": [
+    {
+      "seed": 20261125,
+      "successful_swaps": 26421,
+      "clustering": 0.027698286728031932,
+      "average_shortest_path": 3.816796013681268
+    },
+    {
+      "seed": 20261126,
+      "successful_swaps": 26338,
+      "clustering": 0.02660248544792813,
+      "average_shortest_path": 3.8087261489313677
+    },
+    {
+      "seed": 20261127,
+      "successful_swaps": 26352,
+      "clustering": 0.028694996167990677,
+      "average_shortest_path": 3.8014966057259927
+    },
+    {
+      "seed": 20261128,
+      "successful_swaps": 26515,
+      "clustering": 0.02692434135370356,
+      "average_shortest_path": 3.8037212586303686
+    },
+    {
+      "seed": 20261129,
+      "successful_swaps": 26457,
+      "clustering": 0.024401180255267475,
+      "average_shortest_path": 3.84188644084472
+    },
+    {
+      "seed": 20261130,
+      "successful_swaps": 26505,
+      "clustering": 0.02485735059754378,
+      "average_shortest_path": 3.850366049157653
+    },
+    {
+      "seed": 20261131,
+      "successful_swaps": 26367,
+      "clustering": 0.02376603258238727,
+      "average_shortest_path": 3.8180692281426696
+    },
+    {
+      "seed": 20261132,
+      "successful_swaps": 26405,
+      "clustering": 0.026575345147737378,
+      "average_shortest_path": 3.7955900480927824
+    },
+    {
+      "seed": 20261133,
+      "successful_swaps": 26390,
+      "clustering": 0.027151571098314103,
+      "average_shortest_path": 3.8085536862452325
+    },
+    {
+      "seed": 20261134,
+      "successful_swaps": 26111,
+      "clustering": 0.02965220916845371,
+      "average_shortest_path": 3.788853586124277
+    },
+    {
+      "seed": 20261135,
+      "successful_swaps": 26375,
+      "clustering": 0.02320949782139829,
+      "average_shortest_path": 3.83265563599956
+    },
+    {
+      "seed": 20261136,
+      "successful_swaps": 26489,
+      "clustering": 0.0239727599759259,
+      "average_shortest_path": 3.835448605540798
+    },
+    {
+      "seed": 20261137,
+      "successful_swaps": 26376,
+      "clustering": 0.025022999422181967,
+      "average_shortest_path": 3.823888975698966
+    },
+    {
+      "seed": 20261138,
+      "successful_swaps": 26527,
+      "clustering": 0.02556288488313115,
+      "average_shortest_path": 3.8209536376315896
+    },
+    {
+      "seed": 20261139,
+      "successful_swaps": 26365,
+      "clustering": 0.022612629793800316,
+      "average_shortest_path": 3.8341128878240185
+    },
+    {
+      "seed": 20261140,
+      "successful_swaps": 26333,
+      "clustering": 0.023984395441863753,
+      "average_shortest_path": 3.8087041570452165
+    },
+    {
+      "seed": 20261141,
+      "successful_swaps": 26511,
+      "clustering": 0.024387645499092902,
+      "average_shortest_path": 3.836360690082238
+    },
+    {
+      "seed": 20261142,
+      "successful_swaps": 26383,
+      "clustering": 0.026040169802589892,
+      "average_shortest_path": 3.8181884473149643
+    },
+    {
+      "seed": 20261143,
+      "successful_swaps": 26485,
+      "clustering": 0.023921308140575078,
+      "average_shortest_path": 3.8067075252762006
+    },
+    {
+      "seed": 20261144,
+      "successful_swaps": 26344,
+      "clustering": 0.02351540456919623,
+      "average_shortest_path": 3.802429524685892
+    },
+    {
+      "seed": 20261145,
+      "successful_swaps": 26365,
+      "clustering": 0.030052895462060962,
+      "average_shortest_path": 3.7824088060142023
+    },
+    {
+      "seed": 20261146,
+      "successful_swaps": 26503,
+      "clustering": 0.02388899049245002,
+      "average_shortest_path": 3.811800383121806
+    },
+    {
+      "seed": 20261147,
+      "successful_swaps": 26465,
+      "clustering": 0.023927904071906987,
+      "average_shortest_path": 3.831211116319716
+    },
+    {
+      "seed": 20261148,
+      "successful_swaps": 26565,
+      "clustering": 0.02873654158140642,
+      "average_shortest_path": 3.8393909405003734
+    },
+    {
+      "seed": 20261149,
+      "successful_swaps": 26518,
+      "clustering": 0.029257225428985928,
+      "average_shortest_path": 3.801619297301364
+    },
+    {
+      "seed": 20261150,
+      "successful_swaps": 26320,
+      "clustering": 0.02591780500188494,
+      "average_shortest_path": 3.813034243681673
+    },
+    {
+      "seed": 20261151,
+      "successful_swaps": 26415,
+      "clustering": 0.026985115080186826,
+      "average_shortest_path": 3.8497074500408006
+    },
+    {
+      "seed": 20261152,
+      "successful_swaps": 26347,
+      "clustering": 0.025309807046930467,
+      "average_shortest_path": 3.8167277230874292
+    },
+    {
+      "seed": 20261153,
+      "successful_swaps": 26548,
+      "clustering": 0.02512270937175567,
+      "average_shortest_path": 3.8138953996446574
+    },
+    {
+      "seed": 20261154,
+      "successful_swaps": 26456,
+      "clustering": 0.02457757060626378,
+      "average_shortest_path": 3.8327505483503193
+    },
+    {
+      "seed": 20261155,
+      "successful_swaps": 26632,
+      "clustering": 0.023461633601404505,
+      "average_shortest_path": 3.828109102904665
+    },
+    {
+      "seed": 20261156,
+      "successful_swaps": 26307,
+      "clustering": 0.028667808615277627,
+      "average_shortest_path": 3.811427678524923
+    },
+    {
+      "seed": 20261157,
+      "successful_swaps": 26421,
+      "clustering": 0.02446091340623672,
+      "average_shortest_path": 3.805790810863992
+    },
+    {
+      "seed": 20261158,
+      "successful_swaps": 26091,
+      "clustering": 0.027195473607812472,
+      "average_shortest_path": 3.8072249133346063
+    },
+    {
+      "seed": 20261159,
+      "successful_swaps": 26322,
+      "clustering": 0.02401771450493537,
+      "average_shortest_path": 3.8057433546886124
+    },
+    {
+      "seed": 20261160,
+      "successful_swaps": 26537,
+      "clustering": 0.02626486210131957,
+      "average_shortest_path": 3.8283313367015643
+    },
+    {
+      "seed": 20261161,
+      "successful_swaps": 26501,
+      "clustering": 0.024532201419821924,
+      "average_shortest_path": 3.822164348837613
+    },
+    {
+      "seed": 20261162,
+      "successful_swaps": 26393,
+      "clustering": 0.025234399222045456,
+      "average_shortest_path": 3.8178585690226923
+    },
+    {
+      "seed": 20261163,
+      "successful_swaps": 26342,
+      "clustering": 0.023747921754312555,
+      "average_shortest_path": 3.787617410629026
+    },
+    {
+      "seed": 20261164,
+      "successful_swaps": 26391,
+      "clustering": 0.02233255892067919,
+      "average_shortest_path": 3.7904532064748744
+    },
+    {
+      "seed": 20261165,
+      "successful_swaps": 26285,
+      "clustering": 0.02407947914690891,
+      "average_shortest_path": 3.8034480962550132
+    },
+    {
+      "seed": 20261166,
+      "successful_swaps": 26380,
+      "clustering": 0.023095791135072742,
+      "average_shortest_path": 3.812500651075577
+    },
+    {
+      "seed": 20261167,
+      "successful_swaps": 26320,
+      "clustering": 0.02370617029512372,
+      "average_shortest_path": 3.8104322563096455
+    },
+    {
+      "seed": 20261168,
+      "successful_swaps": 26482,
+      "clustering": 0.027859538238291404,
+      "average_shortest_path": 3.8522550364312957
+    },
+    {
+      "seed": 20261169,
+      "successful_swaps": 26399,
+      "clustering": 0.02154530942489631,
+      "average_shortest_path": 3.801379701489082
+    },
+    {
+      "seed": 20261170,
+      "successful_swaps": 26481,
+      "clustering": 0.02567975356651543,
+      "average_shortest_path": 3.8442476749367733
+    },
+    {
+      "seed": 20261171,
+      "successful_swaps": 26494,
+      "clustering": 0.026958306474794715,
+      "average_shortest_path": 3.800296311729199
+    },
+    {
+      "seed": 20261172,
+      "successful_swaps": 26576,
+      "clustering": 0.027056984675773194,
+      "average_shortest_path": 3.839609701894196
+    },
+    {
+      "seed": 20261173,
+      "successful_swaps": 26487,
+      "clustering": 0.026308137308980135,
+      "average_shortest_path": 3.8147854922999462
+    },
+    {
+      "seed": 20261174,
+      "successful_swaps": 26416,
+      "clustering": 0.025817897395933372,
+      "average_shortest_path": 3.8202093859055157
+    }
+  ],
+  "pagerank_top_30": [
+    {
+      "entity_id": "39b0bbdf1cb9474380bdb20d",
+      "name": "Generalist",
+      "type": "ORG",
+      "pagerank": 0.00522556726038877
+    },
+    {
+      "entity_id": "e198bd0e4b2267c829d5173f",
+      "name": "Lightspeed Venture Partners",
+      "type": "ORG",
+      "pagerank": 0.004261171075329733
+    },
+    {
+      "entity_id": "39c7ff17964c6f09dac1ff24",
+      "name": "Anthropic",
+      "type": "ORG",
+      "pagerank": 0.0037323005679588952
+    },
+    {
+      "entity_id": "6918c2bca69f2c776b91f828",
+      "name": "Commonwealth Fusion Systems",
+      "type": "ORG",
+      "pagerank": 0.003502508786068103
+    },
+    {
+      "entity_id": "cfc9f8592c038d6a2e1e3952",
+      "name": "Nvidia",
+      "type": "ORG",
+      "pagerank": 0.0032671668582597148
+    },
+    {
+      "entity_id": "5d9a142acb4c5e0e7c5e95ba",
+      "name": "ElevenLabs",
+      "type": "ORG",
+      "pagerank": 0.0031561971404686956
+    },
+    {
+      "entity_id": "ecb1f71c4d18d89a21ffed72",
+      "name": "Andreessen Horowitz",
+      "type": "ORG",
+      "pagerank": 0.003136991764195923
+    },
+    {
+      "entity_id": "5e8e8803441ff19d56365017",
+      "name": "Xcimer",
+      "type": "ORG",
+      "pagerank": 0.0030396248573851745
+    },
+    {
+      "entity_id": "28f8d0a8a1325e0c93ed88b6",
+      "name": "Pronto",
+      "type": "ORG",
+      "pagerank": 0.0030054396164210123
+    },
+    {
+      "entity_id": "c3ea39126aa03d499491d3e4",
+      "name": "OpenAI",
+      "type": "ORG",
+      "pagerank": 0.003001456729712903
+    },
+    {
+      "entity_id": "92eb1b42c1ae332b9bcbb481",
+      "name": "Legora",
+      "type": "ORG",
+      "pagerank": 0.002928974623545864
+    },
+    {
+      "entity_id": "908e7eec2e25b315c248eb7b",
+      "name": "RTX",
+      "type": "ORG",
+      "pagerank": 0.002901387069904429
+    },
+    {
+      "entity_id": "b67c5b045e86c82060b82bd9",
+      "name": "Sumitomo Mitsui Banking Corporation",
+      "type": "ORG",
+      "pagerank": 0.002896919332674522
+    },
+    {
+      "entity_id": "5ca03d5b64a5d845d798cabe",
+      "name": "D-ID",
+      "type": "ORG",
+      "pagerank": 0.0028424311778730304
+    },
+    {
+      "entity_id": "4061fe52536856eaeccbe826",
+      "name": "Harvey",
+      "type": "ORG",
+      "pagerank": 0.0027920761338219202
+    },
+    {
+      "entity_id": "9b04b6e0549d1ae3f218d084",
+      "name": "Mariana Minerals",
+      "type": "ORG",
+      "pagerank": 0.002746601521587427
+    },
+    {
+      "entity_id": "7bbad786d35cba13f00e4192",
+      "name": "General Catalyst",
+      "type": "ORG",
+      "pagerank": 0.0027269711614159873
+    },
+    {
+      "entity_id": "f14789e4c1373ea405fb2c2e",
+      "name": "Xflow",
+      "type": "ORG",
+      "pagerank": 0.0027212742919987087
+    },
+    {
+      "entity_id": "54fdafec1bf1645ed9508b33",
+      "name": "Apptronik",
+      "type": "ORG",
+      "pagerank": 0.002373544881719473
+    },
+    {
+      "entity_id": "c34bfb804cf64656ed8f6501",
+      "name": "Aeternum Consulting",
+      "type": "ORG",
+      "pagerank": 0.0023334113305153847
+    },
+    {
+      "entity_id": "5fb6e7a617bbe28fb3b7cc2c",
+      "name": "Accel",
+      "type": "ORG",
+      "pagerank": 0.0022418307427698263
+    },
+    {
+      "entity_id": "9a0de3674de7646fa16cd957",
+      "name": "Oura",
+      "type": "ORG",
+      "pagerank": 0.0021864120569826564
+    },
+    {
+      "entity_id": "aa034dc65fe3bebf1631bb83",
+      "name": "Counsel Health",
+      "type": "ORG",
+      "pagerank": 0.0021829629551564007
+    },
+    {
+      "entity_id": "0c8485253cf1435f5d667fa6",
+      "name": "Rivian",
+      "type": "ORG",
+      "pagerank": 0.0021816590876817163
+    },
+    {
+      "entity_id": "dcda9fff00c66ab23a839aae",
+      "name": "SpaceX",
+      "type": "ORG",
+      "pagerank": 0.002133113487167232
+    },
+    {
+      "entity_id": "84162d1da7940a806dba8923",
+      "name": "Volkswagen Group",
+      "type": "ORG",
+      "pagerank": 0.0021205989240821216
+    },
+    {
+      "entity_id": "35b53fa4d76c126457cb69ea",
+      "name": "Perplexity",
+      "type": "ORG",
+      "pagerank": 0.0020924904633548755
+    },
+    {
+      "entity_id": "dbdaf2e143fd04a81d220b49",
+      "name": "India Deep Tech Alliance",
+      "type": "ORG",
+      "pagerank": 0.0020509443580431033
+    },
+    {
+      "entity_id": "bb3f258809cd366ebea3216c",
+      "name": "Anduril",
+      "type": "ORG",
+      "pagerank": 0.0020139420218691366
+    },
+    {
+      "entity_id": "2efb0255ff0dd8e95ec9a94f",
+      "name": "Airtel",
+      "type": "ORG",
+      "pagerank": 0.0019577606588869786
+    }
+  ],
+  "communities": {
+    "count": 29,
+    "modularity": 0.7120311513041588,
+    "largest_10": [
+      {
+        "rank": 1,
+        "size": 130,
+        "top_pagerank_nodes": [
+          {
+            "entity_id": "39c7ff17964c6f09dac1ff24",
+            "name": "Anthropic",
+            "type": "ORG",
+            "pagerank": 0.0037323005679588952
+          },
+          {
+            "entity_id": "92eb1b42c1ae332b9bcbb481",
+            "name": "Legora",
+            "type": "ORG",
+            "pagerank": 0.002928974623545864
+          },
+          {
+            "entity_id": "5fb6e7a617bbe28fb3b7cc2c",
+            "name": "Accel",
+            "type": "ORG",
+            "pagerank": 0.0022418307427698263
+          },
+          {
+            "entity_id": "35b53fa4d76c126457cb69ea",
+            "name": "Perplexity",
+            "type": "ORG",
+            "pagerank": 0.0020924904633548755
+          },
+          {
+            "entity_id": "2efb0255ff0dd8e95ec9a94f",
+            "name": "Airtel",
+            "type": "ORG",
+            "pagerank": 0.0019577606588869786
+          },
+          {
+            "entity_id": "20152e3936c1c7a7d1fe8a7b",
+            "name": "Menlo Ventures",
+            "type": "ORG",
+            "pagerank": 0.0018932164902736499
+          },
+          {
+            "entity_id": "a77e4d37a822d6ef01b4cb98",
+            "name": "Redpoint Ventures",
+            "type": "ORG",
+            "pagerank": 0.0012788672649476534
+          },
+          {
+            "entity_id": "6dd1189bfb1075366ee7da42",
+            "name": "Iconiq",
+            "type": "ORG",
+            "pagerank": 0.001135834062595328
+          },
+          {
+            "entity_id": "1c8a884ed9c3dd18f62860e5",
+            "name": "Coinbase Ventures",
+            "type": "ORG",
+            "pagerank": 0.0010300949356507713
+          },
+          {
+            "entity_id": "b2dfd4c86bc831d3e6d18b68",
+            "name": "Bessemer Venture Partners",
+            "type": "ORG",
+            "pagerank": 0.0010268002785694431
+          }
+        ]
+      },
+      {
+        "rank": 2,
+        "size": 116,
+        "top_pagerank_nodes": [
+          {
+            "entity_id": "ecb1f71c4d18d89a21ffed72",
+            "name": "Andreessen Horowitz",
+            "type": "ORG",
+            "pagerank": 0.003136991764195923
+          },
+          {
+            "entity_id": "4061fe52536856eaeccbe826",
+            "name": "Harvey",
+            "type": "ORG",
+            "pagerank": 0.0027920761338219202
+          },
+          {
+            "entity_id": "7bbad786d35cba13f00e4192",
+            "name": "General Catalyst",
+            "type": "ORG",
+            "pagerank": 0.0027269711614159873
+          },
+          {
+            "entity_id": "bb3f258809cd366ebea3216c",
+            "name": "Anduril",
+            "type": "ORG",
+            "pagerank": 0.0020139420218691366
+          },
+          {
+            "entity_id": "b78bff9984a32f2b8cddf403",
+            "name": "ASIO",
+            "type": "ORG",
+            "pagerank": 0.0018827516402571277
+          },
+          {
+            "entity_id": "2f7b17140c19b712f4ed3289",
+            "name": "Sequoia Capital",
+            "type": "ORG",
+            "pagerank": 0.001740548308015496
+          },
+          {
+            "entity_id": "64ba795985fcae2108e98f09",
+            "name": "Founders Fund",
+            "type": "ORG",
+            "pagerank": 0.0016086149989705484
+          },
+          {
+            "entity_id": "e7b7be961a7ec2dd68e3166c",
+            "name": "Lux Capital",
+            "type": "ORG",
+            "pagerank": 0.0014208254594171334
+          },
+          {
+            "entity_id": "5cb93d2cd5820fd5f72488c7",
+            "name": "Valor Equity Partners",
+            "type": "ORG",
+            "pagerank": 0.0013736224542846083
+          },
+          {
+            "entity_id": "4fe79f56ba4e4d56037b682d",
+            "name": "Altimeter Capital",
+            "type": "ORG",
+            "pagerank": 0.0010301628437054996
+          }
+        ]
+      },
+      {
+        "rank": 3,
+        "size": 86,
+        "top_pagerank_nodes": [
+          {
+            "entity_id": "052afd57c4b00ba0297619d2",
+            "name": "Glow",
+            "type": "ORG",
+            "pagerank": 0.0017937261751887887
+          },
+          {
+            "entity_id": "755d17a682e95abaa2e2ed6a",
+            "name": "DoorDash",
+            "type": "ORG",
+            "pagerank": 0.0011752153700956502
+          },
+          {
+            "entity_id": "6d97e3deb42c99757fb7dd7d",
+            "name": "Index Ventures",
+            "type": "ORG",
+            "pagerank": 0.001167491474485158
+          },
+          {
+            "entity_id": "f30d00d1f3bdfe68dac0adfa",
+            "name": "Kleiner Perkins",
+            "type": "ORG",
+            "pagerank": 0.0009067338702222847
+          },
+          {
+            "entity_id": "acfe58998d61c92d48ecc3dd",
+            "name": "Slow Ventures",
+            "type": "ORG",
+            "pagerank": 0.0006558708583589109
+          },
+          {
+            "entity_id": "42daaeefa93fd15683af2669",
+            "name": "Greenoaks",
+            "type": "ORG",
+            "pagerank": 0.0006547375173174309
+          },
+          {
+            "entity_id": "893a672a0e6ae1d327d813d2",
+            "name": "Deductive",
+            "type": "ORG",
+            "pagerank": 0.0006034323192418592
+          },
+          {
+            "entity_id": "103b9669bce36badc68e4e43",
+            "name": "Cyberstarts",
+            "type": "ORG",
+            "pagerank": 0.0005918447810864106
+          },
+          {
+            "entity_id": "ef6d5db1126aa76fe044cc14",
+            "name": "Clouted",
+            "type": "ORG",
+            "pagerank": 0.0005758003850002385
+          },
+          {
+            "entity_id": "7e9725f0b4a68915a50f1940",
+            "name": "Forerunner Ventures",
+            "type": "ORG",
+            "pagerank": 0.0005337671499556511
+          }
+        ]
+      },
+      {
+        "rank": 4,
+        "size": 71,
+        "top_pagerank_nodes": [
+          {
+            "entity_id": "47483655a4fe08b37085a7cb",
+            "name": "Altara",
+            "type": "ORG",
+            "pagerank": 0.0008776098387510817
+          },
+          {
+            "entity_id": "3c220f472467c4997e28128f",
+            "name": "Insight Partners",
+            "type": "ORG",
+            "pagerank": 0.0006961538843206936
+          },
+          {
+            "entity_id": "ed64d176c01e4c51ae96365a",
+            "name": "celld",
+            "type": "ASSET",
+            "pagerank": 0.0006715243177276818
+          },
+          {
+            "entity_id": "daf8fdca165196f7ba22d4a9",
+            "name": "Shine Capital",
+            "type": "ORG",
+            "pagerank": 0.0006465054807387998
+          },
+          {
+            "entity_id": "2b49eba713209b7c4b89a823",
+            "name": "Deno",
+            "type": "ORG",
+            "pagerank": 0.0006075748173661423
+          },
+          {
+            "entity_id": "23222c4f480e058968a6b547",
+            "name": "NFX",
+            "type": "ORG",
+            "pagerank": 0.0005755177120217532
+          },
+          {
+            "entity_id": "d2113a165e2f22e24e4d9515",
+            "name": "ScaleOps",
+            "type": "ORG",
+            "pagerank": 0.0005007986165124431
+          },
+          {
+            "entity_id": "fb9fcc498a3231cc7ad11977",
+            "name": "GV",
+            "type": "ORG",
+            "pagerank": 0.0004902005284475057
+          },
+          {
+            "entity_id": "9dd6e2d7df946430b2ccd722",
+            "name": "Healthleap",
+            "type": "ORG",
+            "pagerank": 0.00048108007026308034
+          },
+          {
+            "entity_id": "cec383346523b3c585651bf5",
+            "name": "Paradigm",
+            "type": "ORG",
+            "pagerank": 0.0004788062359411474
+          }
+        ]
+      },
+      {
+        "rank": 5,
+        "size": 70,
+        "top_pagerank_nodes": [
+          {
+            "entity_id": "cfc9f8592c038d6a2e1e3952",
+            "name": "Nvidia",
+            "type": "ORG",
+            "pagerank": 0.0032671668582597148
+          },
+          {
+            "entity_id": "5d9a142acb4c5e0e7c5e95ba",
+            "name": "ElevenLabs",
+            "type": "ORG",
+            "pagerank": 0.0031561971404686956
+          },
+          {
+            "entity_id": "5ca03d5b64a5d845d798cabe",
+            "name": "D-ID",
+            "type": "ORG",
+            "pagerank": 0.0028424311778730304
+          },
+          {
+            "entity_id": "fe0eb70b247bebda093bd72b",
+            "name": "Salesforce Ventures",
+            "type": "ORG",
+            "pagerank": 0.0017591685753639414
+          },
+          {
+            "entity_id": "37c43d3da15e716cf7caa16b",
+            "name": "T. Rowe Price",
+            "type": "ORG",
+            "pagerank": 0.0014226154464917723
+          },
+          {
+            "entity_id": "6e310b48c1236590f0ba81ba",
+            "name": "BlackRock",
+            "type": "ORG",
+            "pagerank": 0.0012848728977569194
+          },
+          {
+            "entity_id": "a9c2de49e335e331d056908d",
+            "name": "Vista Equity Partners",
+            "type": "ORG",
+            "pagerank": 0.0009027553922459914
+          },
+          {
+            "entity_id": "e17df1351c142c5c6cc38590",
+            "name": "Together AI",
+            "type": "ORG",
+            "pagerank": 0.0008791632793390463
+          },
+          {
+            "entity_id": "1ddf83a0c3da82751977b168",
+            "name": "Qatar Investment Authority",
+            "type": "ORG",
+            "pagerank": 0.0007337210775773771
+          },
+          {
+            "entity_id": "b551a46965705c4d4faabca1",
+            "name": "General Atlantic",
+            "type": "ORG",
+            "pagerank": 0.0007250073676011396
+          }
+        ]
+      },
+      {
+        "rank": 6,
+        "size": 68,
+        "top_pagerank_nodes": [
+          {
+            "entity_id": "dcda9fff00c66ab23a839aae",
+            "name": "SpaceX",
+            "type": "ORG",
+            "pagerank": 0.002133113487167232
+          },
+          {
+            "entity_id": "733cb48a1e7c6ee9f60ad92e",
+            "name": "xAI",
+            "type": "ORG",
+            "pagerank": 0.0018745296925070458
+          },
+          {
+            "entity_id": "84214bc7c6d8e5d853eb1642",
+            "name": "Apple",
+            "type": "ORG",
+            "pagerank": 0.0010962123798164054
+          },
+          {
+            "entity_id": "e22da98cc95e821cf52e688c",
+            "name": "Astrix Security",
+            "type": "ORG",
+            "pagerank": 0.0008710563812754275
+          },
+          {
+            "entity_id": "4dda486bccabe90a0995a465",
+            "name": "Cursor",
+            "type": "ORG",
+            "pagerank": 0.000841539857851224
+          },
+          {
+            "entity_id": "d2bf93248a031dd7bc07d304",
+            "name": "Nasdaq",
+            "type": "ORG",
+            "pagerank": 0.0008286667261359743
+          },
+          {
+            "entity_id": "cb5fa56875188d74988b2557",
+            "name": "General Fusion",
+            "type": "ORG",
+            "pagerank": 0.000792310706738219
+          },
+          {
+            "entity_id": "10885149a898c9d2a90565a6",
+            "name": "YC",
+            "type": "ORG",
+            "pagerank": 0.0007682467456162651
+          },
+          {
+            "entity_id": "833f3022fcb07753c3891971",
+            "name": "Alphabet",
+            "type": "ORG",
+            "pagerank": 0.0007299569588356863
+          },
+          {
+            "entity_id": "24375ae6617cd1f386baab85",
+            "name": "SolarCity",
+            "type": "ORG",
+            "pagerank": 0.0007077864964808612
+          }
+        ]
+      },
+      {
+        "rank": 7,
+        "size": 67,
+        "top_pagerank_nodes": [
+          {
+            "entity_id": "e198bd0e4b2267c829d5173f",
+            "name": "Lightspeed Venture Partners",
+            "type": "ORG",
+            "pagerank": 0.004261171075329733
+          },
+          {
+            "entity_id": "2a4d6d58f4c0084c6218d05d",
+            "name": "Mistral AI",
+            "type": "ORG",
+            "pagerank": 0.0014565275199294925
+          },
+          {
+            "entity_id": "2d145926a42c2802fc2c311a",
+            "name": "Bpifrance",
+            "type": "ORG",
+            "pagerank": 0.0007837285836044653
+          },
+          {
+            "entity_id": "c7ffdc1ff027f3e203d557e7",
+            "name": "B Capital",
+            "type": "ORG",
+            "pagerank": 0.0007359714175562135
+          },
+          {
+            "entity_id": "0baac99ade2e845704d86295",
+            "name": "Basis",
+            "type": "ORG",
+            "pagerank": 0.0007314988422597426
+          },
+          {
+            "entity_id": "e08249f7bf30b2f70e3991b7",
+            "name": "Koyeb",
+            "type": "ORG",
+            "pagerank": 0.0007040520773039819
+          },
+          {
+            "entity_id": "37c51ed38cf04429219de589",
+            "name": "InScope",
+            "type": "ORG",
+            "pagerank": 0.0006779825809551242
+          },
+          {
+            "entity_id": "7c184a434f5be0b2fbbe8e4d",
+            "name": "Neko Health",
+            "type": "ORG",
+            "pagerank": 0.0006746218744158555
+          },
+          {
+            "entity_id": "4d913995d30ce24725881c9c",
+            "name": "Mistral",
+            "type": "ORG",
+            "pagerank": 0.0006728473865226009
+          },
+          {
+            "entity_id": "3b3bd2083247ed409d00d8a4",
+            "name": "Xavier Niel",
+            "type": "PERSON",
+            "pagerank": 0.0005965906874625042
+          }
+        ]
+      },
+      {
+        "rank": 8,
+        "size": 65,
+        "top_pagerank_nodes": [
+          {
+            "entity_id": "6918c2bca69f2c776b91f828",
+            "name": "Commonwealth Fusion Systems",
+            "type": "ORG",
+            "pagerank": 0.003502508786068103
+          },
+          {
+            "entity_id": "5e8e8803441ff19d56365017",
+            "name": "Xcimer",
+            "type": "ORG",
+            "pagerank": 0.0030396248573851745
+          },
+          {
+            "entity_id": "908e7eec2e25b315c248eb7b",
+            "name": "RTX",
+            "type": "ORG",
+            "pagerank": 0.002901387069904429
+          },
+          {
+            "entity_id": "54125fc84652d745cd1056a0",
+            "name": "MIT",
+            "type": "ORG",
+            "pagerank": 0.0016722739814830955
+          },
+          {
+            "entity_id": "eb3357634494072ddd32d92c",
+            "name": "Dominion Energy",
+            "type": "ORG",
+            "pagerank": 0.0016722739814830955
+          },
+          {
+            "entity_id": "ff539140d5de76d396c08a79",
+            "name": "Google",
+            "type": "ORG",
+            "pagerank": 0.0015558723750512349
+          },
+          {
+            "entity_id": "1f72a5357e02a5ba1dc697ee",
+            "name": "Proxima Fusion",
+            "type": "ORG",
+            "pagerank": 0.0009069703041818264
+          },
+          {
+            "entity_id": "2f436da248e78ec6aa1768a1",
+            "name": "Zap Energy",
+            "type": "ORG",
+            "pagerank": 0.0008233816251936215
+          },
+          {
+            "entity_id": "90be2593da890cc5fe484592",
+            "name": "Thea Energy",
+            "type": "ORG",
+            "pagerank": 0.0006473729574269864
+          },
+          {
+            "entity_id": "892719f452cc2ce32e41e019",
+            "name": "TAE Technologies",
+            "type": "ORG",
+            "pagerank": 0.0006192999507671831
+          }
+        ]
+      },
+      {
+        "rank": 9,
+        "size": 62,
+        "top_pagerank_nodes": [
+          {
+            "entity_id": "b4e44dbb500242d753eab2e8",
+            "name": "Microsoft",
+            "type": "ORG",
+            "pagerank": 0.0017576542241277565
+          },
+          {
+            "entity_id": "831bbdb87f02ac6f70f42298",
+            "name": "Thrive Capital",
+            "type": "ORG",
+            "pagerank": 0.001443362906506707
+          },
+          {
+            "entity_id": "b5a225a5bc2bcf21f69416c5",
+            "name": "Helion",
+            "type": "ORG",
+            "pagerank": 0.0010804368536385385
+          },
+          {
+            "entity_id": "f71728334cc54a4db61b896c",
+            "name": "Peak XV Partners",
+            "type": "ORG",
+            "pagerank": 0.00085187143966073
+          },
+          {
+            "entity_id": "68451bbe2a3fb9b77d9149dc",
+            "name": "First Round Capital",
+            "type": "ORG",
+            "pagerank": 0.0007985539961344265
+          },
+          {
+            "entity_id": "b75b997caed0001a22c23e4d",
+            "name": "Rilo",
+            "type": "ORG",
+            "pagerank": 0.0006902568008400249
+          },
+          {
+            "entity_id": "c2dc7cfeb84e8f70dcaa435f",
+            "name": "Chelan County Public Utility District",
+            "type": "GOV",
+            "pagerank": 0.0006143678944945236
+          },
+          {
+            "entity_id": "a30a63f060b07e40b17e70f1",
+            "name": "Fractile",
+            "type": "ORG",
+            "pagerank": 0.0005358821468592165
+          },
+          {
+            "entity_id": "f7f9ec1d4c3bd8fa732f8c1d",
+            "name": "Bill Ford",
+            "type": "PERSON",
+            "pagerank": 0.0005357558638698536
+          },
+          {
+            "entity_id": "80092ba075b4553a6ab4da81",
+            "name": "BoxGroup",
+            "type": "ORG",
+            "pagerank": 0.0005357558638698536
+          }
+        ]
+      },
+      {
+        "rank": 10,
+        "size": 57,
+        "top_pagerank_nodes": [
+          {
+            "entity_id": "c3ea39126aa03d499491d3e4",
+            "name": "OpenAI",
+            "type": "ORG",
+            "pagerank": 0.003001456729712903
+          },
+          {
+            "entity_id": "712a576fb9f2d3f9e2b029d1",
+            "name": "D1 Capital Partners",
+            "type": "ORG",
+            "pagerank": 0.0011632306966600202
+          },
+          {
+            "entity_id": "c4074eb0122fb7e149fe2784",
+            "name": "Harbinger",
+            "type": "ORG",
+            "pagerank": 0.0010979429169572276
+          },
+          {
+            "entity_id": "e0f23b780f9a5f1e89512ffe",
+            "name": "Tiger Global",
+            "type": "ORG",
+            "pagerank": 0.000993809194353127
+          },
+          {
+            "entity_id": "4f98b9839e5325ecfdd0e592",
+            "name": "FedEx",
+            "type": "ORG",
+            "pagerank": 0.0009238237276944343
+          },
+          {
+            "entity_id": "637ba3a7b3b7b59d831d8e36",
+            "name": "Fidelity Management",
+            "type": "ORG",
+            "pagerank": 0.0008427319084487442
+          },
+          {
+            "entity_id": "e98f76cefe2d358034d97bf2",
+            "name": "Greycroft",
+            "type": "ORG",
+            "pagerank": 0.0008013197472759345
+          },
+          {
+            "entity_id": "29639ba69ce7f78dd0b3ff60",
+            "name": "Blackstone",
+            "type": "ORG",
+            "pagerank": 0.000688183177567804
+          },
+          {
+            "entity_id": "d6d015f24513f3851f951865",
+            "name": "LMArena",
+            "type": "ORG",
+            "pagerank": 0.0006321781589273437
+          },
+          {
+            "entity_id": "b0c7da512ca89d5e541eb00c",
+            "name": "Rosalind life-sciences AI model",
+            "type": "ASSET",
+            "pagerank": 0.0006306257147526053
+          }
+        ]
+      }
+    ]
+  },
+  "core": {
+    "maximum_k": 16,
+    "maximum_core_size": 17,
+    "maximum_core_nodes": [
+      {
+        "entity_id": "b67c5b045e86c82060b82bd9",
+        "name": "Sumitomo Mitsui Banking Corporation",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.002896919332674522
+      },
+      {
+        "entity_id": "8ca8ed345b78889aa9366035",
+        "name": "Commerzbank",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.0011969610976299452
+      },
+      {
+        "entity_id": "bbd4a859e61e26a244253069",
+        "name": "Mashreq Bank",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.0011969610976299452
+      },
+      {
+        "entity_id": "d6e2512796be0fba859b82be",
+        "name": "Standard Chartered",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.0011969610976299452
+      },
+      {
+        "entity_id": "ddf20165f803e616b17752eb",
+        "name": "Australia and New Zealand Banking Group",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.0011969610976299452
+      },
+      {
+        "entity_id": "f70c991b41b5d48a74af7b38",
+        "name": "CTBC Bank",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.0011969610976299452
+      },
+      {
+        "entity_id": "fc2f946192cf400bece4e97d",
+        "name": "Cathay United Bank",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.0011969610976299452
+      },
+      {
+        "entity_id": "93ebaae112ee0ea7b232dff7",
+        "name": "HSBC",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.0010673199883243962
+      },
+      {
+        "entity_id": "16c264edc51195f97341409e",
+        "name": "Maybank Securities",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.0010641650350511728
+      },
+      {
+        "entity_id": "40de45223b2ce01d79e4205c",
+        "name": "Taipei Fubon Commercial Bank",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.0010641650350511728
+      },
+      {
+        "entity_id": "4deb70aaba4e1927ea1d116a",
+        "name": "The Bank of East Asia",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.0010641650350511728
+      },
+      {
+        "entity_id": "50eb5ba7e89d24bae9f80671",
+        "name": "Doha Bank",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.0010641650350511728
+      },
+      {
+        "entity_id": "5f0847965c9348c915580de0",
+        "name": "National Bank of Kuwait",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.0010641650350511728
+      },
+      {
+        "entity_id": "9ae62c95a0a0f411a4c48029",
+        "name": "Oversea-Chinese Banking Corporation Limited",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.0010641650350511728
+      },
+      {
+        "entity_id": "a90156b93cd20644f33933c4",
+        "name": "Arab Bank for Investment and Foreign Trade",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.0010641650350511728
+      },
+      {
+        "entity_id": "e71278f87b8234ddf919edf3",
+        "name": "First Abu Dhabi Bank",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.0010641650350511728
+      },
+      {
+        "entity_id": "f6bc11b8836ccb83254ca8ba",
+        "name": "Landesbank Baden-Württemberg",
+        "type": "ORG",
+        "core_number": 16,
+        "pagerank": 0.0010641650350511728
+      }
+    ],
+    "core_size_by_k": {
+      "1": 1762,
+      "2": 195,
+      "3": 46,
+      "4": 76,
+      "5": 62,
+      "6": 94,
+      "7": 82,
+      "8": 61,
+      "9": 50,
+      "10": 44,
+      "11": 12,
+      "12": 32,
+      "13": 25,
+      "14": 29,
+      "15": 16,
+      "16": 17
+    }
+  },
+  "caveats": [
+    "A finite all-pairs average is undefined for this disconnected graph; the reported whole-network average covers reachable pairs only, and the standard small-world comparison uses the largest component.",
+    "Small-world sigma is a structural comparison with connected degree-preserving null graphs. The reported ranges and standard deviations describe the null graphs sampled in this run.",
+    "CO_INVESTED_WITH is the largest predicate group (2160/5000 relationships).",
+    "PageRank and community/core results describe graph structure; they do not validate extraction precision."
+  ]
+}
