@@ -83,26 +83,14 @@ Start the backend:
 
 To test the UI and persistence without calling an LLM or Neo4j, set `CHAT_MODE=mock`. This returns mock-labeled sample data and bypasses the guard/GraphRAG pipeline.
 
-### Evidence Source on Hugging Face
+### Evidence for the v17 Graph
 
-AuraDB stores `claim_ids`/`document_ids` on edge events rather than full excerpts and article bodies. The example below targets the v15 graph export. If you imported another version, replace the path with the matching export. The v15 bucket layout is documented in [HUGGINGFACE.md](../../docs/HUGGINGFACE.md):
-
-```text
-hf://buckets/weconomy235/weconomy/exports/v15-manual-global-business-only-20261112
-```
-
-Once the `hf` CLI is logged into an account with bucket read access, download both source files and build the index (from the repository root):
-
-```powershell
-hf buckets cp hf://buckets/weconomy235/weconomy/exports/v15-manual-global-business-only-20261112/claims.jsonl apps/chatbot/be/.data/evidence-source/claims.jsonl
-hf buckets cp hf://buckets/weconomy235/weconomy/exports/v15-manual-global-business-only-20261112/articles.jsonl apps/chatbot/be/.data/evidence-source/articles.jsonl
-$env:PYTHONPATH="apps/chatbot/be"
-.\.venv\Scripts\python.exe -m app.evidence --source apps/chatbot/be/.data/evidence-source
-```
-
-This export contains 5,362 claims and 923 articles. By default, the index is written to `apps/chatbot/be/.data/evidence.sqlite3` (configurable via `EVIDENCE_INDEX_PATH`). This is a local evidence cache and does not replace the Supabase conversation database. The `.data` directory is Git-ignored, and Hugging Face is not called per message.
-
-The CLI also accepts a directory containing `gold/relations.parquet` and `silver/articles.parquet` (requires `pyarrow`). Whenever you switch the AuraDB collection, rebuild the index from the matching export. If sources are missing, the backend reports missing evidence instead of fabricating excerpts. Previously saved snapshots with empty evidence are not updated retroactively; ask a new question or open the AuraDB example to inspect the updated data.
+Use the [v17 data setup](../../public-data/README.md) to build
+the local evidence index from the bundle that matches the graph. The index contains 5,314 claims
+and 867 documents and defaults to `apps/chatbot/be/.data/evidence.sqlite3`. Set `EVIDENCE_INDEX_PATH`
+if you serve the index from a different location. The backend reads the local index on each request,
+so Hugging Face access is needed only to download the source files. Rebuild the index when changing
+graph releases. Saved chat snapshots keep the evidence they contained when generated.
 
 ### Frontend Setup and Running
 
