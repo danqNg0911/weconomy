@@ -10,7 +10,7 @@ import ssl
 from collections import Counter
 from datetime import date
 from pathlib import Path
-from statistics import mean
+from statistics import mean, stdev
 from urllib.parse import urlparse
 
 import networkx as nx
@@ -106,7 +106,10 @@ def main() -> None:
     parser.add_argument("--data", type=Path, default=DATA, help="Public graph export directory")
     parser.add_argument("--out", type=Path, default=OUT, help="Analysis output directory")
     parser.add_argument("--aura", action="store_true", help="Analyze live AuraDB and compare against --data")
+    parser.add_argument("--null-replicates", type=int, default=NULL_REPLICATES, help="Number of connected null graphs")
     args = parser.parse_args()
+    if args.null_replicates < 2:
+        parser.error("--null-replicates must be at least 2")
     if args.aura and args.out == OUT:
         args.out = OUT.with_name("social-network-analysis-aura-v17")
     export_entities = {row["entity_id"]: row for row in read_jsonl(args.data / "entities.jsonl")}
@@ -157,21 +160,29 @@ def main() -> None:
         if reachable_pairs else 0
     )
     swap_attempts = SWAP_ATTEMPTS_PER_EDGE * lcc.number_of_edges()
-    null_graphs = []
-    successful_swaps = []
+    null_runs = []
     original_degrees = dict(lcc.degree())
-    for index in range(NULL_REPLICATES):
+    for index in range(args.null_replicates):
+        seed = SWAP_SEED + index
         null = lcc.copy()
-        successful_swaps.append(nx.connected_double_edge_swap(
-            null, nswap=swap_attempts, seed=SWAP_SEED + index
-        ))
+        swaps = nx.connected_double_edge_swap(null, nswap=swap_attempts, seed=seed)
         if dict(null.degree()) != original_degrees or not nx.is_connected(null):
             raise RuntimeError("Degree-preserving null graph invariant failed")
-        null_graphs.append(null)
-    null_clustering_values = [nx.average_clustering(null) for null in null_graphs]
-    null_path_values = [nx.average_shortest_path_length(null) for null in null_graphs]
+        null_runs.append({
+            "seed": seed,
+            "successful_swaps": swaps,
+            "clustering": nx.average_clustering(null),
+            "average_shortest_path": nx.average_shortest_path_length(null),
+        })
+        if len(null_runs) % 10 == 0:
+            print(f"Measured {len(null_runs)}/{args.null_replicates} null graphs", flush=True)
+    successful_swaps = [run["successful_swaps"] for run in null_runs]
+    null_clustering_values = [run["clustering"] for run in null_runs]
+    null_path_values = [run["average_shortest_path"] for run in null_runs]
     null_clustering = mean(null_clustering_values)
     null_path = mean(null_path_values)
+    null_clustering_sd = stdev(null_clustering_values)
+    null_path_sd = stdev(null_path_values)
     clustering_ratio = clustering / null_clustering if null_clustering else float("inf")
     path_ratio = average_path / null_path if null_path else float("inf")
     sigma = clustering_ratio / path_ratio if path_ratio else float("inf")
@@ -231,10 +242,10 @@ def main() -> None:
             "communities": "Louvain on largest connected component; seed=20261124",
             "core": "k-core on all entity nodes",
             "small_world": "sigma ratio against connected degree-preserving double-edge-swap null graphs",
-            "small_world_null_replicates": NULL_REPLICATES,
+            "small_world_null_replicates": args.null_replicates,
             "small_world_swap_attempts_per_graph": swap_attempts,
             "small_world_successful_swaps": successful_swaps,
-            "small_world_null_seeds": [SWAP_SEED + i for i in range(NULL_REPLICATES)],
+            "small_world_null_seeds": [run["seed"] for run in null_runs],
             "small_world_nulls_preserve_degree_sequence": True,
             "small_world_nulls_are_connected": True,
         },
@@ -265,13 +276,16 @@ def main() -> None:
             "average_clustering_largest_component": clustering,
             "transitivity_largest_component": nx.transitivity(lcc),
             "small_world_null_average_clustering": null_clustering,
+            "small_world_null_clustering_sd": null_clustering_sd,
             "small_world_null_clustering_range": [min(null_clustering_values), max(null_clustering_values)],
             "small_world_clustering_ratio": clustering_ratio,
             "small_world_null_average_shortest_path": null_path,
+            "small_world_null_path_sd": null_path_sd,
             "small_world_null_path_range": [min(null_path_values), max(null_path_values)],
             "small_world_path_ratio": path_ratio,
             "small_world_sigma": sigma, "small_world_sigma_gt_1": sigma > 1,
         },
+        "small_world_null_runs": null_runs,
         "pagerank_top_30": [node_summary(node) | {"pagerank": score} for node, score in ranked[:30]],
         "communities": {"count": len(communities), "modularity": modularity, "largest_10": community_rows[:10]},
         "core": {
@@ -284,7 +298,7 @@ def main() -> None:
         },
         "caveats": [
             "A finite all-pairs average is undefined for this disconnected graph; the reported whole-network average covers reachable pairs only, and the standard small-world comparison uses the largest component.",
-            "The small-world sigma uses connected degree-preserving null graphs; only five randomizations are used, so report the replicate ranges and treat sigma as a structural comparison, not a significance test.",
+            "Small-world sigma is a structural comparison with connected degree-preserving null graphs. The reported ranges and standard deviations describe the null graphs sampled in this run.",
             f"{predicate_counts.most_common(1)[0][0]} is the largest predicate group ({predicate_counts.most_common(1)[0][1]}/{len(relations)} relationships).",
             "PageRank and community/core results describe graph structure; they do not validate extraction precision.",
         ],
@@ -313,8 +327,10 @@ def main() -> None:
         f"- Largest component: {lcc.number_of_nodes():,} nodes ({lcc.number_of_nodes()/len(graph):.1%}); connected-pair coverage: {connected_pair_fraction:.1%}.",
         f"- Mean shortest path across all reachable node pairs in the full graph: **{average_path_reachable:.3f}**; the average over all node pairs is undefined because the graph is disconnected.",
         f"- Average shortest path in largest component: **{average_path:.3f}**; clustering: {clustering:.3f}; transitivity: {nx.transitivity(lcc):.3f}.",
-        f"- Degree-preserving null baseline: mean Cᵣ={null_clustering:.3f} (range {min(null_clustering_values):.3f}–{max(null_clustering_values):.3f}); mean Lᵣ={null_path:.3f} (range {min(null_path_values):.3f}–{max(null_path_values):.3f}); {NULL_REPLICATES} connected randomizations with the exact same degree sequence, {swap_attempts:,} swap attempts each, seeds {SWAP_SEED}–{SWAP_SEED + NULL_REPLICATES - 1}.",
-        f"- Small-world ratios: C/Cᵣ={clustering_ratio:.2f}, L/Lᵣ={path_ratio:.3f}; sigma={sigma:.3f}. Successful swaps per randomization: {', '.join(map(str, successful_swaps))}.",
+        f"- Degree-preserving null baseline: {args.null_replicates} connected graphs, {swap_attempts:,} swap attempts each, seeds {SWAP_SEED}–{null_runs[-1]['seed']}.",
+        f"- Null clustering average {null_clustering:.5f}, SD {null_clustering_sd:.5f}, range {min(null_clustering_values):.5f}–{max(null_clustering_values):.5f}.",
+        f"- Null shortest-path average {null_path:.5f}, SD {null_path_sd:.5f}, range {min(null_path_values):.5f}–{max(null_path_values):.5f}.",
+        f"- Small-world ratios C/Cᵣ={clustering_ratio:.2f} and L/Lᵣ={path_ratio:.3f} give sigma={sigma:.3f}. Successful swaps per graph ranged from {min(successful_swaps):,} to {max(successful_swaps):,}.",
         f"- Louvain: {len(communities):,} communities; modularity Q = {modularity:.3f}.",
         f"- Maximum k-core: k={maximum_core}, {len(maximum_core_nodes):,} nodes.",
         "",
@@ -336,10 +352,10 @@ def main() -> None:
     ]
     report += [
         "", "## Interpretation", "",
-        f"- The degree-preserving sigma ({sigma:.3f}) {'supports' if sigma > 1 else 'does not support'} the small-world criterion on the largest component; five connected null graphs were used, so their ranges should be reported and the comparison is not a significance test.",
+        f"- The degree-preserving sigma ({sigma:.3f}) {'supports' if sigma > 1 else 'does not support'} the small-world criterion on the largest component under the chosen null model.",
         "- PageRank, communities, and core are structural measures, not a validation of relation precision.",
         "", "## Reproduction", "", "```powershell",
-        f'uv run --no-sync python metrics/analyze_social_network.py --data "{args.data}" --out "{args.out}"'
+        f'uv run --no-sync python metrics/analyze_social_network.py --data "{args.data}" --out "{args.out}" --null-replicates {args.null_replicates}'
         + (" --aura" if args.aura else ""),
         "```", "",
         "The JSON includes a SHA-256 fingerprint of all entity and relationship properties for snapshot tracking.", "",
