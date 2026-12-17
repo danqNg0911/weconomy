@@ -82,6 +82,32 @@ def ceo_company(question):
     return None
 
 
+def selected_name(reply, history):
+    """Resolve a short choice only against the immediately preceding clarification."""
+    if not history or history[-1].role != "assistant" or history[-1].status != "completed":
+        return None
+    metadata = history[-1].details.get("metadata", {})
+    names = metadata.get("name_candidates") or metadata.get("suggested_names")
+    if not names:
+        return None
+
+    choice = normalize(reply).rstrip("?!.,").strip()
+    matches = [name for name in names if f" {choice} " in f" {normalize(name)} "]
+    if matches:
+        return matches[0] if len(matches) == 1 else None
+
+    position = re.fullmatch(
+        r"(?:(?:nguoi |lua chon |ten )?(?:thu |so )?|option |number |#)([1-9]\d{0,4})", choice
+    )
+    if position:
+        index = int(position[1])
+    else:
+        ordinal = re.sub(r"^(nguoi |lua chon |ten |the )", "", choice).removesuffix(" one")
+        index = {"dau tien": 1, "thu nhat": 1, "thu hai": 2, "thu ba": 3,
+                 "first": 1, "second": 2, "third": 3}.get(ordinal)
+    return names[index - 1] if index and index <= len(names) else None
+
+
 async def assess(settings, question, history, language="vi"):
     safety_en = "I can’t help with requests that provide instructions for harmful acts."
     domain_en = "I can help with international economics and investment. What would you like to know about those topics?"
@@ -118,6 +144,8 @@ async def assess(settings, question, history, language="vi"):
     lookup = safety.lookup_question
     if not lookup or not lookup.strip() or lookup not in question:
         lookup = question
+    if selected := selected_name(lookup, history):
+        return "name", None, language, selected
     if lookup == question and ceo_company(question):
         return "ceo", None, language, question
     domain = await structured(

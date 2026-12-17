@@ -1,4 +1,5 @@
 import json
+from types import SimpleNamespace
 
 import pytest
 from app import graph_rag, guards
@@ -225,6 +226,68 @@ async def test_name_lookup_clarifies_before_synthesis(monkeypatch, matches, expe
     monkeypatch.setattr(graph_rag, "retrieve", lambda *args: graph_rag.traverse(Transaction(), *args))
     text, _, instruction = await graph_rag.prepare(Settings(_env_file=None), "Tim Cook", [])
     assert expected in text and instruction is None
+
+
+def test_name_choice_uses_previous_thread_reply(tmp_path, monkeypatch):
+    settings = Settings(_env_file=None, database_url=f"sqlite:///{tmp_path / 'chat.db'}")
+    names = ["Aaron Wang", "Allen Wang", "Alexandr Wang", "Randy Allen", "Booz Allen Ventures"]
+
+    async def classify(settings, instruction, data, schema):
+        return schema(allowed=True) if schema is guards.Verdict else schema(intent="name")
+
+    class Transaction:
+        def run(self, query, **params):
+            if query == graph_rag.NAME_QUERY:
+                return [{"n": Node(n), "score": 1} for n in names if params["original"] in n.lower()]
+            return []
+
+    monkeypatch.setattr(guards, "structured", classify)
+    monkeypatch.setattr(graph_rag, "retrieve", lambda *args: graph_rag.traverse(Transaction(), *args))
+    with TestClient(create_app(settings)) as client:
+        identifier = client.post("/api/threads", json={}).json()["id"]
+        url = f"/api/threads/{identifier}/messages"
+        assert "event: done" in client.post(url, json={"id": "q1", "content": "wang"}).text
+        reply = client.get(url).json()[-1]
+        assert reply["details"]["metadata"]["name_candidates"] == names[:3]
+        payload = {"id": "q2", "content": "Allen", "parent_id": reply["id"]}
+        assert "event: done" in client.post(url, json=payload).text
+        rows = client.get(url).json()
+        assert rows[-2]["content"] == "Allen"
+        assert rows[-1]["details"]["metadata"]["plan"]["entities"] == ["Allen Wang"]
+        assert rows[-1]["details"]["metadata"]["resolved_name"] == "Allen Wang"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(("reply", "expected"), [
+    ("aaron?", "Aaron Wang"), ("người thứ 2", "Allen Wang"), ("2", "Allen Wang"),
+    ("the third one", "Alexandr Wang"), ("Wang", "Wang"), ("Elon Musk", "Elon Musk"),
+    ("người thứ hai", "Allen Wang"), ("4", "4"), ("All", "All"),
+])
+async def test_name_choice_only_resolves_unique_selections(monkeypatch, reply, expected):
+    async def classify(settings, instruction, data, schema):
+        return schema(allowed=True) if schema is guards.Verdict else schema(intent="name")
+
+    monkeypatch.setattr(guards, "structured", classify)
+    metadata = {"name_candidates": ["Aaron Wang", "Allen Wang", "Alexandr Wang"]}
+    previous = SimpleNamespace(role="assistant", status="completed", details={"metadata": metadata})
+    assert await guards.assess(None, reply, [previous]) == ("name", None, "vi", expected)
+
+
+@pytest.mark.anyio
+async def test_name_choice_requires_safety_and_a_current_clarification(monkeypatch):
+    async def deny(settings, instruction, data, schema):
+        assert schema is guards.Verdict and data["question"] == "Allen"
+        return schema(allowed=False)
+
+    monkeypatch.setattr(guards, "structured", deny)
+    metadata = {"suggested_names": ["Allen Wang", "Hải Wang"]}
+    previous = SimpleNamespace(role="assistant", status="completed", details={"metadata": metadata})
+    assert (await guards.check(None, "Allen", [previous]))[0] == "safety"
+    assert guards.selected_name("Hải", [previous]) == "Hải Wang"
+    other = SimpleNamespace(role="assistant", status="completed", details={})
+    assert guards.selected_name("Allen", [previous, other]) is None
+    previous.status = "failed"
+    assert guards.selected_name("Allen", [previous]) is None
 
 
 @pytest.mark.anyio
